@@ -64,6 +64,8 @@ export const publishSchema = z.object({
 export const chatSchema = z.object({
   from: z.string().min(3).max(120),
   text: z.string().max(4000),
+  /** Set by the bot when the buyer sent something that is not text (image, voice note, ...). */
+  media: z.string().max(40).nullish(),
 });
 
 export const testChatSchema = z.object({

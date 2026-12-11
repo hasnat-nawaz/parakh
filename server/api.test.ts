@@ -9,7 +9,7 @@ process.env.BOT_WHATSAPP_NUMBER = '+92 300 1234567';
 process.env.PUBLIC_SITE_URL = 'https://parakh.example';
 
 const { handle } = await import('./router');
-const { toConverseHistory } = await import('./chat');
+const { toConverseHistory, fixLinks } = await import('./chat');
 const { searchInventory } = await import('./search');
 
 const ADMIN = Buffer.from('admin:admin123').toString('base64');
@@ -122,6 +122,24 @@ describe('full flow (mock mode)', () => {
     expect(t.body.activeCardId).toBe(cardId);
   });
 
+  it('chat: greeting in English, photo -> text only, owner handoff once per 30 min', async () => {
+    const h = { 'x-bot-key': 'test-bot' };
+    const u = 'wa_handofftest';
+    const hi = await call('POST', '/api/chat', { from: u, text: 'hi' }, h);
+    expect(hi.body.reply).toMatch(/What kind of laptop/);
+    expect(hi.body.handoff).toBeNull();
+    const pic = await call('POST', '/api/chat', { from: u, text: '', media: 'image' }, h);
+    expect(pic.body.reply).toMatch(/only read text/);
+    const ask = await call('POST', '/api/chat', { from: u, text: 'I want to talk to the owner about ' + cardId }, h);
+    expect(ask.body.handoff?.reason).toBe('wants_owner');
+    expect(ask.body.handoff?.cardId).toBe(cardId);
+    expect(ask.body.handoff?.cardLink.endsWith('/c/' + cardId)).toBe(true);
+    expect(ask.body.reply).toMatch(/staff/);
+    expect(ask.body.reply).not.toMatch(/\d{10}/); // never a phone number
+    const again = await call('POST', '/api/chat', { from: u, text: 'owner please' }, h);
+    expect(again.body.handoff).toBeNull(); // already notified
+  });
+
   it('seed + delete demo', async () => {
     const s = await call('POST', '/api/admin/seed', {}, admin);
     expect(s.body.created).toHaveLength(10);
@@ -166,5 +184,18 @@ describe('chat helpers', () => {
     const bundles = [mk('PK-AAAAA', 'Latitude 7490', 16, 78000), mk('PK-BBBBB', 'Latitude 5420', 8, 98000)] as never;
     expect(searchInventory(bundles, { query: 'dell 16gb' }).results[0].id).toBe('PK-AAAAA');
     expect(searchInventory(bundles, { query: '', maxPricePkr: 80000 }).results.map((r) => r.id)).toEqual(['PK-AAAAA']);
+    expect(searchInventory(bundles, { query: 'dell' }, 'https://x.netlify.app').results[0].link).toBe('https://x.netlify.app/c/PK-AAAAA');
+    const none = searchInventory(bundles, { query: 'macbook pro', maxPricePkr: 100000 }, 'https://x.netlify.app');
+    expect(none.results).toHaveLength(0);
+    expect(none.alternatives?.[0].id).toBe('PK-BBBBB'); // closest to the budget
+    expect(none.note).toMatch(/do not have/);
+  });
+
+  it('fixLinks keeps our links and removes invented ones', () => {
+    const base = 'https://parakh-demo.netlify.app';
+    expect(fixLinks('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.', base)).toBe('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.');
+    expect(fixLinks('Details: bilal.pk/laptop and www.bilal.com.', base)).toBe('Details: and.');
+    expect(fixLinks('Visit https://bilal.pk/laptop/123 now', base)).toBe('Visit now');
+    expect(fixLinks('Price is Rs 1.5 lakh, e.g. i5.', base)).toBe('Price is Rs 1.5 lakh, e.g. i5.');
   });
 });

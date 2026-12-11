@@ -268,12 +268,12 @@ async function handleChatRoute(req: Request) {
   if (!safeEqual((req.headers.get('x-bot-key') ?? '').trim(), c.botKey)) throw new HttpError(401, 'Wrong bot key', 'bad_bot_key');
   const body = chatSchema.parse(await readJson(req, 20_000));
   try {
-    const out = await handleChat({ from: body.from, text: body.text, base: siteUrl(req) });
+    const out = await handleChat({ from: body.from, text: body.text, media: body.media ?? null, base: siteUrl(req) });
     return json(out);
   } catch (err) {
     console.error('[parakh] chat failed', err);
     // Always give the bot something polite to send.
-    return json({ reply: FALLBACK_REPLY, error: (err as Error)?.message ?? 'error' }, 200);
+    return json({ reply: FALLBACK_REPLY, handoff: null, error: (err as Error)?.message ?? 'error' }, 200);
   }
 }
 

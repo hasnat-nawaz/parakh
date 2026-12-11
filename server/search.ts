@@ -22,6 +22,16 @@ export interface SearchHit {
   batteryHealthPct: number | null;
   grade: string | null;
   pricePkr: number | null;
+  /** The real card page. The bot must use this exact link, never make one up. */
+  link: string;
+}
+
+export interface SearchResult {
+  results: SearchHit[];
+  /** Only when nothing matched: the closest listed laptops (same budget / brand) to offer instead. */
+  alternatives?: SearchHit[];
+  note?: string;
+  totalListed: number;
 }
 
 const SYNONYMS: Record<string, string[]> = {
@@ -44,7 +54,23 @@ function haystack(b: CardBundle): string {
     .toLowerCase();
 }
 
-export function searchInventory(bundles: CardBundle[], args: SearchArgs): { results: SearchHit[]; totalListed: number } {
+function toHit(b: CardBundle, base: string): SearchHit {
+  const d = b.card.device;
+  return {
+    id: b.card.id,
+    title: deviceTitle(d),
+    cpu: d.cpu,
+    ram: ramText(d),
+    storage: storageText(d),
+    touch: d.screen.touch,
+    batteryHealthPct: d.battery?.healthPct ?? null,
+    grade: visualOf(b.card, b.frames).grade,
+    pricePkr: b.card.listing.pricePkr,
+    link: `${base}/c/${b.card.id}`,
+  };
+}
+
+export function searchInventory(bundles: CardBundle[], args: SearchArgs, base = ''): SearchResult {
   const listed = bundles.filter((b) => b.card.status === 'published');
   const tokens = (args.query ?? '')
     .toLowerCase()
@@ -69,19 +95,25 @@ export function searchInventory(bundles: CardBundle[], args: SearchArgs): { resu
     .filter((x) => !tokens.length || x.score > 0)
     .sort((a, b) => b.score - a.score || (a.b.card.listing.pricePkr ?? 0) - (b.b.card.listing.pricePkr ?? 0));
 
-  const results = scored.slice(0, args.limit ?? 5).map(({ b }) => {
-    const d = b.card.device;
-    return {
-      id: b.card.id,
-      title: deviceTitle(d),
-      cpu: d.cpu,
-      ram: ramText(d),
-      storage: storageText(d),
-      touch: d.screen.touch,
-      batteryHealthPct: d.battery?.healthPct ?? null,
-      grade: visualOf(b.card, b.frames).grade,
-      pricePkr: b.card.listing.pricePkr,
-    };
-  });
-  return { results, totalListed: listed.length };
+  const results = scored.slice(0, args.limit ?? 5).map(({ b }) => toHit(b, base));
+  if (results.length || !listed.length) return { results, totalListed: listed.length };
+
+  // Nothing matched: suggest the closest laptops instead (within budget, nearest price first).
+  const budget = args.maxPricePkr ?? null;
+  const pool = listed.filter((b) => (budget ? (b.card.listing.pricePkr ?? Infinity) <= budget * 1.15 : true));
+  const alternatives = (pool.length ? pool : listed)
+    .slice()
+    .sort((a, b) =>
+      budget
+        ? Math.abs((a.card.listing.pricePkr ?? 0) - budget) - Math.abs((b.card.listing.pricePkr ?? 0) - budget)
+        : (a.card.listing.pricePkr ?? 0) - (b.card.listing.pricePkr ?? 0),
+    )
+    .slice(0, 3)
+    .map((b) => toHit(b, base));
+  return {
+    results: [],
+    alternatives,
+    note: 'No exact match in stock. Tell the buyer clearly we do not have it, then ASK if they would like one alternative (name one) or something else in the same price range. Do not list all alternatives.',
+    totalListed: listed.length,
+  };
 }

@@ -31,6 +31,8 @@ export interface Chat {
   summary: string;
   lastMessageAt: string;
   expiresAt: number;
+  /** When the owner was last told about this buyer (one alert per 30 min). */
+  handoffAt?: string | null;
 }
 
 export interface CardBundle {

@@ -68,8 +68,10 @@ export function Setup() {
     setChat((c) => [...c, { role: 'me', text }]);
     setBusy('chat');
     try {
-      const r = await api<{ reply: string }>('/api/admin/test-chat', { admin: true, body: { text, from: testUser.current }, timeoutMs: 20_000 });
+      const r = await api<{ reply: string; handoff?: { reason: string; summary: string } | null }>('/api/admin/test-chat', { admin: true, body: { text, from: testUser.current }, timeoutMs: 20_000 });
       setChat((c) => [...c, { role: 'bot', text: r.reply }]);
+      // On real WhatsApp the bot would now message the owner with the buyer's number.
+      if (r.handoff) toast(`Owner would be alerted: ${r.handoff.summary}`);
     } catch (e) {
       setChat((c) => [...c, { role: 'bot', text: `⚠ ${(e as Error).message}` }]);
     } finally {

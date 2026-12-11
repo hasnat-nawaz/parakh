@@ -15,11 +15,32 @@ export async function mockConverse(args: ConverseArgs): Promise<ConverseResult> 
     text = 'Buyer asked about a laptop (mock summary).';
   } else {
     const last = args.messages[args.messages.length - 1];
+    const afterTool = last?.content?.some((b) => 'toolResult' in b && b.toolResult);
     const q = last?.content?.map((b) => ('text' in b ? b.text : '')).join(' ') ?? '';
     const m = args.system.match(/"title":"([^"]+)"/);
-    text = m
-      ? `(MOCK bot) ${m[1]} ke baare mein: aap ne poocha "${q.slice(0, 60)}". Asal jawab AWS Bedrock se aayega.`
-      : '(MOCK bot) Card ka QR scan karein ya card number bhejein (jaise PK-7F3K2).';
+    if (afterTool) {
+      text = '(MOCK) Thanks! I have passed your request to our staff. They will contact you here on WhatsApp soon.';
+    } else if (args.tools?.length && /owner|malik|staff|human|person|buy it|khareed/i.test(q)) {
+      // Pretend the AI decided to call notify_owner.
+      const content = [
+        {
+          toolUse: {
+            toolUseId: 'mock-1',
+            name: 'notify_owner',
+            input: { reason: 'wants_owner', summary: `(MOCK) The buyer asked to talk to the owner: "${q.slice(0, 80)}"` },
+          },
+        },
+      ] as ConverseResult['content'];
+      return { content, text: '', stopReason: 'tool_use' };
+    } else if (/\[The buyer sent/.test(q)) {
+      text = "(MOCK) Sorry, I can only read text messages right now. Could you type your question?";
+    } else if (/^\s*(hi|hello|hey|salam|aoa|assalam)/i.test(q)) {
+      text = '(MOCK) Hi! Welcome to our shop. What kind of laptop are you looking for, and what is your budget?';
+    } else {
+      text = m
+        ? `(MOCK) About the ${m[1]}: you asked "${q.slice(0, 60)}". The real answer comes from AWS Bedrock.`
+        : '(MOCK) What kind of laptop are you looking for? The real answer comes from AWS Bedrock.';
+    }
   }
   return { content: [{ text }], text, stopReason: 'end_turn' };
 }
