@@ -29,6 +29,13 @@ export const uploadUrlsSchema = z.object({
     .max(12),
 });
 
+export const outlineSchema = z.object({
+  /** Small JPEG of the photo, base64 (no "data:" prefix). */
+  image: z.string().min(100).max(900_000),
+  width: z.number().int().min(32).max(2000),
+  height: z.number().int().min(32).max(2000),
+});
+
 const defectRef = z.object({ frameId: z.string().min(3).max(40), defectId: z.string().min(1).max(40) });
 
 export const patchCardSchema = z.object({

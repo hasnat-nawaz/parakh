@@ -11,6 +11,8 @@ export function cfg() {
     table: e.PARAKH_TABLE || 'parakh',
     bucket: e.PARAKH_BUCKET || '',
     chatModel: e.PARAKH_CHAT_MODEL || 'apac.amazon.nova-lite-v1:0',
+    // Finds the laptop's edges so the photo background can be made white. Defaults to the chat model.
+    outlineModel: e.PARAKH_OUTLINE_MODEL || e.PARAKH_CHAT_MODEL || 'apac.amazon.nova-lite-v1:0',
     // Hard-coded admin login for the demo (can be overridden with env vars later).
     adminUser: e.ADMIN_USERNAME || 'admin',
     adminPassword: e.ADMIN_PASSWORD || 'admin123',

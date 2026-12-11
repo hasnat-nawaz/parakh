@@ -14,6 +14,8 @@ export interface ConverseArgs {
   tools?: Tool[];
   timeoutMs: number;
   modelId?: string;
+  /** Force the model to answer with this tool (structured output). */
+  forceTool?: string;
 }
 
 export interface ConverseResult {
@@ -22,19 +24,42 @@ export interface ConverseResult {
   stopReason: string;
 }
 
+// Some newer models refuse a temperature or a forced tool. Remember per model and stop sending it.
+const refuses = new Map<string, { temperature?: boolean; forceTool?: boolean }>();
+
 export async function converse(args: ConverseArgs): Promise<ConverseResult> {
   const c = cfg();
   if (c.mock) return mockConverse(args);
-  const out = await getBedrock().send(
-    new ConverseCommand({
-      modelId: args.modelId ?? c.chatModel,
-      system: [{ text: args.system }],
-      messages: args.messages,
-      inferenceConfig: { maxTokens: args.maxTokens, temperature: args.temperature ?? 0.3 },
-      toolConfig: args.tools?.length ? { tools: args.tools } : undefined,
-    }),
-    { abortSignal: AbortSignal.timeout(Math.max(1000, args.timeoutMs)) },
-  );
+  const modelId = args.modelId ?? c.chatModel;
+  const no = refuses.get(modelId) ?? {};
+  const started = Date.now();
+  let out;
+  try {
+    out = await getBedrock().send(
+      new ConverseCommand({
+        modelId,
+        system: [{ text: args.system }],
+        messages: args.messages,
+        inferenceConfig: { maxTokens: args.maxTokens, ...(no.temperature ? {} : { temperature: args.temperature ?? 0.3 }) },
+        toolConfig: args.tools?.length
+          ? { tools: args.tools, ...(args.forceTool && !no.forceTool ? { toolChoice: { tool: { name: args.forceTool } } } : {}) }
+          : undefined,
+      }),
+      { abortSignal: AbortSignal.timeout(Math.max(1000, args.timeoutMs)) },
+    );
+  } catch (err) {
+    const msg = String((err as Error)?.message ?? '');
+    if ((err as Error)?.name === 'ValidationException') {
+      const fix = { ...no };
+      if (!no.temperature && /temperature|sampling|top_p/i.test(msg)) fix.temperature = true;
+      else if (args.forceTool && !no.forceTool && /tool/i.test(msg)) fix.forceTool = true;
+      if (fix.temperature !== no.temperature || fix.forceTool !== no.forceTool) {
+        refuses.set(modelId, fix);
+        return converse({ ...args, timeoutMs: args.timeoutMs - (Date.now() - started) });
+      }
+    }
+    throw err;
+  }
   const content = out.output?.message?.content ?? [];
   const text = content
     .map((b) => ('text' in b && typeof b.text === 'string' ? b.text : ''))
