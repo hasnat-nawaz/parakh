@@ -21,6 +21,7 @@
 //    POST /api/cards/:id/publish            human approval -> public
 //    POST /api/cards/:id/unpublish          hide from public
 //    POST /api/admin/test-chat              talk to the bot brain from the website
+//    DELETE /api/admin/chats                delete all WhatsApp chat memory (fresh start)
 //    GET  /api/admin/check                  setup check (env vars, DynamoDB, S3)
 //    POST /api/admin/check-ai               one tiny Bedrock call
 //    POST /api/admin/seed | DELETE /api/admin/seed   add / remove synthetic demo laptops
@@ -379,6 +380,10 @@ export async function route(req: Request): Promise<Response> {
   if (seg[0] === 'admin') {
     if (seg[1] === 'check' && m === 'GET') return handleCheck(req);
     if (seg[1] === 'check-ai' && m === 'POST') return handleCheckAi(req);
+    if (seg[1] === 'chats' && m === 'DELETE') {
+      requireAdmin(req);
+      return json({ deleted: await db().deleteAllChats() });
+    }
     if (seg[1] === 'test-chat' && m === 'POST') {
       requireAdmin(req);
       const body = testChatSchema.parse(await readJson(req));

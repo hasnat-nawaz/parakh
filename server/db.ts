@@ -33,6 +33,11 @@ export interface Chat {
   expiresAt: number;
   /** When the owner was last told about this buyer (one alert per 30 min). */
   handoffAt?: string | null;
+  /** Reply language: English by default, Roman Urdu after 2 Roman Urdu messages in a row. */
+  lang?: 'en' | 'roman' | 'urdu' | null;
+  romanStreak?: number;
+  /** Laptops the bot has shown this buyer (newest first), so "the lenovo" can be understood. */
+  shownIds?: string[];
 }
 
 export interface CardBundle {
@@ -54,6 +59,8 @@ export interface Store {
   deleteFrame(cardId: string, frameId: string): Promise<void>;
   getChat(userId: string): Promise<Chat | null>;
   putChat(chat: Chat): Promise<void>;
+  /** Delete every WhatsApp chat memory (fresh start). Returns how many were deleted. */
+  deleteAllChats(): Promise<number>;
 }
 
 const cardPk = (id: string) => `CARD#${id}`;
@@ -231,6 +238,33 @@ class DynamoStore implements Store {
       new PutCommand({ TableName: this.t, Item: { pk: `WA#${chat.userId}`, sk: 'CHAT', kind: 'chat', ...chat } }),
     );
   }
+
+  async deleteAllChats(): Promise<number> {
+    const keys: { pk: unknown; sk: unknown }[] = [];
+    let start: Record<string, unknown> | undefined;
+    do {
+      const out = await getDdb().send(
+        new ScanCommand({
+          TableName: this.t,
+          FilterExpression: 'begins_with(pk, :p)',
+          ExpressionAttributeValues: { ':p': 'WA#' },
+          ProjectionExpression: 'pk, sk',
+          ExclusiveStartKey: start,
+        }),
+      );
+      keys.push(...(out.Items ?? []).map((i) => ({ pk: i.pk, sk: i.sk })));
+      start = out.LastEvaluatedKey;
+    } while (start);
+    for (let i = 0; i < keys.length; i += 25) {
+      let req = { [this.t]: keys.slice(i, i + 25).map((Key) => ({ DeleteRequest: { Key } })) } as Record<string, any>;
+      for (let attempt = 0; attempt < 5 && req && Object.keys(req).length; attempt++) {
+        const res = await getDdb().send(new BatchWriteCommand({ RequestItems: req }));
+        req = res.UnprocessedItems ?? {};
+        if (Object.keys(req).length) await new Promise((r) => setTimeout(r, 200 * (attempt + 1)));
+      }
+    }
+    return keys.length;
+  }
 }
 
 // ------------------------------------------------------------------ In-memory (mock mode)
@@ -287,6 +321,11 @@ class MemoryStore implements Store {
   }
   async putChat(chat: Chat) {
     mem.set(k(`WA#${chat.userId}`, 'CHAT'), clone({ pk: `WA#${chat.userId}`, sk: 'CHAT', ...chat }));
+  }
+  async deleteAllChats() {
+    let n = 0;
+    for (const [key, v] of mem) if (String(v.pk).startsWith('WA#')) (mem.delete(key), n++);
+    return n;
   }
 }
 

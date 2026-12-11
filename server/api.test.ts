@@ -122,11 +122,11 @@ describe('full flow (mock mode)', () => {
     expect(t.body.activeCardId).toBe(cardId);
   });
 
-  it('chat: greeting in English, photo -> text only, owner handoff once per 30 min', async () => {
+  it('chat: greeting in English, photo -> text only, owner handoff once per 30 min (api)', async () => {
     const h = { 'x-bot-key': 'test-bot' };
     const u = 'wa_handofftest';
     const hi = await call('POST', '/api/chat', { from: u, text: 'hi' }, h);
-    expect(hi.body.reply).toMatch(/What kind of laptop/);
+    expect(hi.body.reply).toMatch(/What type of laptop/);
     expect(hi.body.handoff).toBeNull();
     const pic = await call('POST', '/api/chat', { from: u, text: '', media: 'image' }, h);
     expect(pic.body.reply).toMatch(/only read text/);

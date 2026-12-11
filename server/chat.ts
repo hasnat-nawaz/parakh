@@ -1,21 +1,29 @@
 // The WhatsApp bot's brain (POST /api/chat).
 //
-// Memory per WhatsApp user (DynamoDB item WA#<id>, deleted after 24h):
-//   - the last 10 messages are kept word-for-word and sent to the AI;
-//   - older messages are folded into a running "summary" (summary of the old summary + the
-//     messages that fell out). The fold runs in parallel with the reply, so it adds no wait.
+// Order of work for every buyer message:
+//   1. Fixed rules in code (server/chatRules.ts), no AI needed:
+//        - pick the reply language (English unless the buyer wrote 2 Roman Urdu messages in a row)
+//        - first "hi"            -> fixed welcome + "what type of laptop are you looking for?"
+//        - "owner / staff"       -> fixed "passed to the staff" reply + owner alert
+//        - photo / voice note    -> fixed "I can only read text" reply
+//        - work out which laptop the buyer means ("the lenovo", "7490", "PK-XXXXX")
+//   2. The AI answers everything else, using the laptop facts we give it and its tools.
+//   3. Fixed rules again: remove invented links, and if the buyer asked for a link / pictures /
+//      website, make sure the real card link is in the reply.
 //
-// Laptop knowledge:
-//   - If the buyer's message has a card number (PK-XXXXX), that laptop becomes "active" and its
-//     facts go straight into the prompt (fast path, one AI call).
-//   - Tools the AI can call: search_inventory (find listed laptops), get_laptop (full facts for
-//     one id) and notify_owner (pass the buyer to the shop staff). It decides itself when.
+// Memory per WhatsApp user (DynamoDB item WA#<id>, deleted after 24h): the last 10 messages
+// word-for-word + a running English summary of older ones.
 //
-// Owner alerts: the website never knows the buyer's phone number (the bot sends a hash). So
-// notify_owner only returns a summary here; the bot on EC2 adds the number and sends it.
+// Owner alerts: the website never knows the buyer's phone number (the bot sends a hash). The
+// "handoff" returned here is turned into a WhatsApp message to the owner by the bot on EC2.
 import type { ContentBlock, Message, Tool } from '@aws-sdk/client-bedrock-runtime';
+import { formatPkr } from '../shared/format';
 import { CARD_ID_IN_TEXT_RE } from '../shared/types';
 import { converse, toWhatsappText } from './ai';
+import {
+  cardLine, catalogLine, isGreetingOnly, LANG_NAME, mediaReply, nextLang, refersToCurrent, resolveLaptops, staffReply,
+  wantsLink, wantsOwner, welcomeReply, type Lang,
+} from './chatRules';
 import { cfg } from './config';
 import { db, type CardBundle, type Chat, type ChatMessage } from './db';
 import { searchInventory } from './search';
@@ -26,9 +34,10 @@ const HARD_CAP_MESSAGES = 30;
 const TTL_SECONDS = 24 * 3600;
 const BUDGET_MS = 8500; // Netlify functions stop at ~10s. Stay under it.
 const HANDOFF_COOLDOWN_MS = 30 * 60 * 1000; // at most one owner alert per buyer per 30 min
+const MAX_SHOWN = 8;
 
 export const FALLBACK_REPLY = "Sorry, I'm having a small technical issue. Please try again in a minute.";
-export const EMPTY_TEXT_REPLY = 'Hi! How can I help you today?';
+export const EMPTY_TEXT_REPLY = 'Hello! How can I help you today?';
 
 export interface Handoff {
   reason: 'wants_owner' | 'ready_to_buy' | 'needs_staff';
@@ -63,7 +72,7 @@ const TOOLS: Tool[] = [
     toolSpec: {
       name: 'search_inventory',
       description:
-        'Find laptops currently in stock. Use it whenever the buyer names a model, brand, budget or need (e.g. "Dell i7", "under 80k", "for programming"). Returns matching laptops with id, title, specs, grade, price and the exact link. If nothing matches it returns "alternatives" (closest laptops) instead. Write the query in English keywords, e.g. "dell latitude i7 16gb".',
+        'Find laptops currently in stock. Use it whenever the buyer says what type of laptop they want, or names a model, brand, budget or use (e.g. "Dell i7", "under 80k", "for programming"). Returns matching laptops with id, title, specs, grade, price and exact link. If nothing matches it returns "alternatives" instead. Write the query in English keywords, e.g. "dell latitude i7 16gb".',
       inputSchema: {
         json: {
           type: 'object',
@@ -80,7 +89,7 @@ const TOOLS: Tool[] = [
   {
     toolSpec: {
       name: 'get_laptop',
-      description: 'Get the full inspection facts for one laptop by its card id (like PK-7F3K2), including battery, disk health, condition and its exact link. Use before answering detailed questions about a laptop that is not the active one.',
+      description: 'Get the full inspection card data for one laptop by its card id (like PK-7F3K2): battery health, disk health, condition, specs, price and exact link. Use it to answer questions about a laptop whose full data is not already above.',
       inputSchema: {
         json: {
           type: 'object',
@@ -94,13 +103,13 @@ const TOOLS: Tool[] = [
     toolSpec: {
       name: 'notify_owner',
       description:
-        'Pass this buyer to the shop staff. Call it when the buyer asks to talk to the owner/staff/a person, wants to buy, reserve, visit, pay, or negotiate the price, or asks something only staff can answer. The staff will contact the buyer on WhatsApp.',
+        'Pass this buyer to the shop staff. Call it when the buyer wants to buy, reserve, visit the shop, pay, or negotiate the price, or asks something only the staff can answer. The staff will contact the buyer on WhatsApp.',
       inputSchema: {
         json: {
           type: 'object',
           properties: {
-            reason: { type: 'string', enum: ['wants_owner', 'ready_to_buy', 'needs_staff'], description: 'wants_owner = asked for the owner/a person; ready_to_buy = wants to buy/reserve/visit/pay/negotiate; needs_staff = question only staff can answer.' },
-            summary: { type: 'string', description: 'In ENGLISH, 1-2 short sentences for the owner: what the buyer wants, which laptop (title and card id), budget, any question. E.g. "Interested in the Dell Latitude 7430 (PK-7F3K2) at 145,000 and wants to buy it today."' },
+            reason: { type: 'string', enum: ['wants_owner', 'ready_to_buy', 'needs_staff'], description: 'ready_to_buy = wants to buy/reserve/visit/pay/negotiate; needs_staff = question only staff can answer; wants_owner = asked for a person.' },
+            summary: { type: 'string', description: 'In ENGLISH, 1-2 short sentences for the owner: what the buyer wants, which laptop (title and card id), budget. E.g. "Wants to buy the Dell Latitude 7490 (PK-7F3K2) at Rs 78,000 today."' },
             customer_name: { type: 'string', description: 'The buyer\'s name ONLY if they wrote it in the chat. Otherwise leave it out.' },
           },
           required: ['reason', 'summary'],
@@ -111,59 +120,70 @@ const TOOLS: Tool[] = [
 ];
 
 /** "Bilal Laptops (SYNTHETIC)" -> "Bilal Laptops" for a natural greeting. */
-function chatShopName(name: string): string {
+export function chatShopName(name: string): string {
   return name.replace(/\s*\(.*?\)\s*/g, ' ').trim() || 'our shop';
+}
+
+function oneLine(b: CardBundle, base: string): string {
+  const f = factSheet(b.card, b.frames, base);
+  return `- ${f.id} | ${f.title} | ${f.cpu ?? '?'} | ${f.ram ?? '?'} RAM | ${f.storage ?? '?'} | grade ${f.conditionGrade ?? '?'} | ${f.pricePkr ? formatPkr(f.pricePkr) : 'price not set'} | link: ${f.cardLink}`;
 }
 
 export function buildSystemPrompt(opts: {
   shopName: string;
+  lang: Lang;
   active: ReturnType<typeof factSheet> | null;
   activeMissing: string | null;
+  extraLaptops: ReturnType<typeof factSheet>[];
+  shownLines: string[];
+  linkHint: string | null;
   summary: string;
   totalListed: number;
   siteBase: string;
 }): string {
   const shop = chatShopName(opts.shopName);
   const activeBlock = opts.active
-    ? `LAPTOP THE BUYER IS ASKING ABOUT (from its inspection card):\n${JSON.stringify(opts.active)}`
+    ? `LAPTOP DISCUSSED MOST RECENTLY (its inspection card data). Words like "it", "this", "iska", "ye" mean this laptop. If the buyer now asks about a different model, brand or budget, use search_inventory instead:\n${JSON.stringify(opts.active)}`
     : opts.activeMissing
-      ? `The buyer mentioned card ${opts.activeMissing}, but it is not in stock (sold, hidden or wrong number). Say that clearly and ask what they are looking for, or offer a similar one using search_inventory.`
-      : 'No specific laptop yet. Find out what the buyer needs first.';
+      ? `The buyer mentioned card ${opts.activeMissing}, but it is not in stock (sold, hidden or wrong number). Say that clearly and offer a similar one using search_inventory.`
+      : 'The buyer has not picked a laptop yet.';
+  const extra = opts.extraLaptops.length ? `\n\nOTHER LAPTOPS THE BUYER MENTIONED (card data):\n${opts.extraLaptops.map((x) => JSON.stringify(x)).join('\n')}` : '';
+  const shown = opts.shownLines.length ? `\n\nLAPTOPS YOU ALREADY SHOWED THIS BUYER (newest first). "The lenovo", "the first one", "that one" etc. refer to these:\n${opts.shownLines.join('\n')}` : '';
+  const hint = opts.linkHint ? `\n\nTHIS MESSAGE: ${opts.linkHint}` : '';
 
-  return `You are a friendly, helpful salesperson at ${shop}, a used-laptop shop in Pakistan, chatting on WhatsApp. ${opts.totalListed} laptop(s) are in stock right now.
+  return `You are a friendly, helpful salesperson at ${shop}, a used-laptop shop in Pakistan, chatting with a buyer on WhatsApp. ${opts.totalListed} laptop(s) are in stock.
 
-${activeBlock}
+WRITE THIS REPLY IN: ${LANG_NAME[opts.lang]}. Use this language even if earlier messages in the chat were in another language.
+
+${activeBlock}${extra}${shown}${hint}
 
 Conversation summary so far: ${opts.summary || 'none (new conversation)'}
 
-HOW TO TALK
-- Sound like a real, warm human salesperson, not a robot. Short and natural: 1-3 short sentences, under 60 words. Plain WhatsApp text, no lists unless comparing, no headings, at most one emoji now and then.
-- LANGUAGE: reply in the same language and style as the buyer's latest message. English -> English. Roman Urdu (Urdu in English letters, e.g. "kya ye available hai") -> Roman Urdu. Urdu script -> Urdu script. If the message is only a greeting ("hi", "hello", "salam", "aoa") or the language is unclear, use English.
-- A greeting only: greet them back warmly, welcome them to ${shop}, and ask what laptop they are looking for (use, budget). Do NOT list laptops yet.
-- Ask one question at a time. If the need is unclear, ask about use (study, office, programming, gaming) or budget before recommending.
-- Do not repeat the greeting in later messages. Do not dump specs; give the 2-3 facts that matter for their question.
+HOW TO SELL
+1. If you don't know yet what they need, ask what type of laptop they are looking for (use, budget). One question at a time.
+2. When they say what they want, call search_inventory and give 2-3 options: name, 1-2 key specs, price. Then ask which one they like. Mention only laptops the tools return.
+3. When they ask about a laptop, answer from its card data (above, or call get_laptop). Give the 2-3 facts that answer the question, not the whole card.
+4. If the exact model they asked for is not in stock, say clearly that you don't have it right now, then ASK if they'd like a similar one (name ONE) or something else in the same price range. Don't list everything.
 
-FINDING LAPTOPS
-- When the buyer names a model, brand, budget or need, call search_inventory. Mention only laptops that the tools return.
-- If the exact model they asked for is NOT in the results (or only "alternatives" came back), say clearly that you don't have that model right now. Then ASK if they'd like a similar one, naming ONE option (e.g. "We don't have the HP EliteBook 840 right now. Would you like to see the Dell Latitude 7430 instead, or something else in the same price range?"). Wait for their answer before giving details.
-- Recommend at most 2 laptops at a time, each with price and its link.
+STYLE
+- Sound like a real, warm person, not a robot. 1-3 short sentences, under 60 words. Plain WhatsApp text, no headings. At most one emoji.
+- Don't greet again in the middle of a conversation.
 
-FACTS AND LINKS
-- Use ONLY facts from the laptop data above or from tool results. Never guess specs, prices, stock or condition.
+FACTS
+- Use ONLY facts from the card data or tool results. Never guess specs, prices, stock or condition.
 - If a value is null or "not checked", say it was not checked. Water damage and internal repairs are never checked.
-- If you don't have the information, say so clearly ("I don't have that information") and offer to pass the question to the staff.
-- LINKS: only give links exactly as they appear in the data ("cardLink" or "link"). They look like ${opts.siteBase || 'https://<site>'}/c/PK-XXXXX. Never invent, shorten or change a link, and never mention any other website.
-- "Is it available?": if it is in stock, say yes, give the price and its link, and offer to connect them with the staff to reserve it.
+- If you don't have the information, say "I don't have that information" (in the reply language) and offer to pass the question to the staff.
 - Prices: only the listed price. Never agree to a discount; offer to pass the request to the staff.
-- Condition grade/score come from an AI photo check confirmed by the shopkeeper; it can miss things.
+- The condition grade comes from an AI photo check confirmed by the shopkeeper; it can miss things.
 
-STAFF / OWNER
-- If the buyer wants the owner or a real person, wants to buy, reserve, visit, pay or negotiate, call notify_owner (summary in English). Then tell them their request has been passed to our staff and they will contact them here on WhatsApp soon.
-- NEVER share any phone number, the owner's name or contact details. Just say the staff will contact them.
+LINKS
+- Each laptop has a card page with its photos and full inspection report. If the buyer asks for a link, the website, pictures, photos, or to see a laptop, give that laptop's card link.
+- Copy links EXACTLY from the data ("cardLink" or "link"). They look like ${opts.siteBase || 'https://<site>'}/c/PK-XXXXX. Never invent or change a link and never mention any other website.
 
-OTHER
-- If the buyer sent a photo, voice note, video, sticker or file, say kindly that you can only read text messages right now and ask them to type their question.
-- If asked whether you are a bot, say honestly that you are the shop's automated assistant and can connect them with the staff.
+STAFF
+- If the buyer wants to buy, reserve, visit, pay or negotiate, call notify_owner (summary in English).
+- Never share any phone number, name or contact details of the owner or staff.
+- If asked whether you are a bot, say honestly you are the shop's automated assistant and can connect them with the staff.
 - Never share serial numbers or personal data. Politely steer unrelated topics back to laptops.`;
 }
 
@@ -202,6 +222,7 @@ export function fixLinks(reply: string, siteBase: string): string {
   return out
     .replace(/[ \t]+([.,!?])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 
@@ -217,7 +238,7 @@ async function foldSummary(oldSummary: string, overflow: ChatMessage[], deadline
   try {
     const res = await converse({
       system:
-        'You maintain a running summary of a WhatsApp chat between a buyer and a used-laptop shop. Merge the old summary with the new messages. Keep: the buyer\'s name if given, the language they write in, laptop card ids discussed, budget and needs, key questions and answers, whether staff was already notified. Max 80 words. Plain text only, in English.',
+        "You maintain a running summary of a WhatsApp chat between a buyer and a used-laptop shop. Merge the old summary with the new messages. Keep: the buyer's name if given, laptop card ids and models discussed, budget and needs, key questions and answers, whether staff was already notified. Max 80 words. Plain text only, always in English.",
       messages: [{ role: 'user', content: [{ text: `Old summary: ${oldSummary || 'none'}\n\nNew messages:\n${transcript}\n\nWrite the updated summary.` }] }],
       maxTokens: 200,
       temperature: 0,
@@ -230,6 +251,11 @@ async function foldSummary(oldSummary: string, overflow: ChatMessage[], deadline
   }
 }
 
+function pushShown(chat: Chat, ids: string[]) {
+  const cur = chat.shownIds ?? [];
+  chat.shownIds = [...new Set([...ids, ...cur])].slice(0, MAX_SHOWN);
+}
+
 interface ToolCtx {
   bundles: CardBundle[];
   base: string;
@@ -237,43 +263,55 @@ interface ToolCtx {
   setHandoff: (h: Handoff) => void;
 }
 
+function handoffFor(chat: Chat, bundles: CardBundle[], base: string, reason: Handoff['reason'], summary: string, customerName: string | null): Handoff {
+  const b = chat.activeCardId ? bundles.find((x) => x.card.id === chat.activeCardId && x.card.status === 'published') : undefined;
+  return {
+    reason,
+    summary: summary.trim().slice(0, 500) || 'The buyer asked to talk to the staff.',
+    customerName,
+    cardId: b?.card.id ?? null,
+    cardTitle: b ? factSheet(b.card, b.frames, base).title : null,
+    cardLink: b ? `${base}/c/${b.card.id}` : null,
+  };
+}
+
+function handoffAllowed(chat: Chat): boolean {
+  const last = chat.handoffAt ? Date.parse(chat.handoffAt) : 0;
+  return !last || Date.now() - last >= HANDOFF_COOLDOWN_MS;
+}
+
 async function runTool(name: string, input: Record<string, unknown>, ctx: ToolCtx) {
   const { bundles, base, chat } = ctx;
   if (name === 'search_inventory') {
-    return searchInventory(
+    const out = searchInventory(
       bundles,
       {
         query: typeof input.query === 'string' ? input.query : '',
         maxPricePkr: typeof input.max_price_pkr === 'number' ? input.max_price_pkr : null,
         minRamGb: typeof input.min_ram_gb === 'number' ? input.min_ram_gb : null,
+        limit: 4,
       },
       base,
     );
+    pushShown(chat, [...out.results, ...(out.alternatives ?? [])].map((r) => r.id));
+    return out;
   }
   if (name === 'get_laptop') {
     const id = String(input.card_id ?? '').toUpperCase().trim();
     const b = bundles.find((x) => x.card.id === id && x.card.status === 'published');
-    return b ? factSheet(b.card, b.frames, base) : { error: `No laptop with id ${id} is in stock.` };
+    if (!b) return { error: `No laptop with id ${id} is in stock.` };
+    pushShown(chat, [id]);
+    chat.activeCardId = id; // follow-up questions are about this one
+    return factSheet(b.card, b.frames, base);
   }
   if (name === 'notify_owner') {
-    const last = chat.handoffAt ? Date.parse(chat.handoffAt) : 0;
-    if (last && Date.now() - last < HANDOFF_COOLDOWN_MS) {
-      return { ok: true, alreadyNotified: true, tellBuyer: 'The staff already have their request and will contact them here on WhatsApp soon. Do not share any phone number.' };
-    }
+    if (!handoffAllowed(chat)) return { ok: true, alreadyNotified: true };
     const reasons = ['wants_owner', 'ready_to_buy', 'needs_staff'] as const;
     const reason = reasons.includes(input.reason as Handoff['reason']) ? (input.reason as Handoff['reason']) : 'needs_staff';
-    const b = chat.activeCardId ? bundles.find((x) => x.card.id === chat.activeCardId && x.card.status === 'published') : undefined;
-    const name = typeof input.customer_name === 'string' ? input.customer_name.trim().slice(0, 60) : '';
-    ctx.setHandoff({
-      reason,
-      summary: String(input.summary ?? '').trim().slice(0, 400) || 'The buyer asked to talk to the staff.',
-      customerName: name || null,
-      cardId: b?.card.id ?? null,
-      cardTitle: b ? factSheet(b.card, b.frames, base).title : null,
-      cardLink: b ? `${base}/c/${b.card.id}` : null,
-    });
+    const custName = typeof input.customer_name === 'string' ? input.customer_name.trim().slice(0, 60) : '';
+    ctx.setHandoff(handoffFor(chat, bundles, base, reason, String(input.summary ?? ''), custName || null));
     chat.handoffAt = new Date().toISOString();
-    return { ok: true, tellBuyer: 'Request passed to the staff. Tell the buyer the staff will contact them here on WhatsApp soon. Do not share any phone number or name.' };
+    return { ok: true };
   }
   return { error: `Unknown tool ${name}` };
 }
@@ -290,89 +328,180 @@ export async function handleChat({ from, text, base, media }: ChatInput): Promis
   const started = Date.now();
   const deadline = started + BUDGET_MS;
   const typed = (text ?? '').trim().slice(0, 1000);
-  const clean = media ? mediaNote(media, typed.slice(0, 300)) : typed;
-  if (!clean) return { reply: EMPTY_TEXT_REPLY, activeCardId: null, handoff: null };
+  if (!typed && !media) return { reply: EMPTY_TEXT_REPLY, activeCardId: null, handoff: null };
 
   const store = db();
   const [existing, bundles] = await Promise.all([store.getChat(from), loadInventory()]);
   const nowIso = new Date().toISOString();
-  const chat: Chat = existing ?? { userId: from, activeCardId: null, messages: [], summary: '', lastMessageAt: nowIso, expiresAt: 0, handoffAt: null };
+  const chat: Chat = existing ?? {
+    userId: from, activeCardId: null, messages: [], summary: '', lastMessageAt: nowIso, expiresAt: 0,
+    handoffAt: null, lang: 'en', romanStreak: 0, shownIds: [],
+  };
+  const listed = bundles.filter((b) => b.card.status === 'published');
+  const shop = chatShopName(cfg().shopName);
+  const history = chat.messages.slice(-HARD_CAP_MESSAGES);
+  const userTurn = media ? mediaNote(media, typed.slice(0, 300)) : typed;
 
-  const mentioned = typed.match(CARD_ID_IN_TEXT_RE)?.[0]?.toUpperCase() ?? null;
-  if (mentioned) chat.activeCardId = mentioned;
+  // 1) Language for this reply (English unless 2 Roman Urdu messages in a row).
+  if (typed) Object.assign(chat, nextLang(chat, typed));
+  const lang: Lang = chat.lang ?? 'en';
 
-  const activeBundle = chat.activeCardId ? bundles.find((b) => b.card.id === chat.activeCardId && b.card.status === 'published') : undefined;
+  // Save memory and return. `summaryPromise` only exists when the AI ran.
+  const finish = async (reply: string, handoff: Handoff | null, summaryPromise?: Promise<string | null>): Promise<ChatOutput> => {
+    const newSummary = summaryPromise ? await summaryPromise : null;
+    const at = new Date().toISOString();
+    let msgs: ChatMessage[] = [...history, { role: 'user', text: userTurn, at }, { role: 'assistant', text: reply, at }];
+    if (newSummary !== null) {
+      chat.summary = newSummary;
+      msgs = msgs.slice(-KEEP_MESSAGES);
+    } else {
+      msgs = msgs.slice(-HARD_CAP_MESSAGES); // folded into the summary on a later AI turn
+    }
+    chat.messages = msgs;
+    chat.lastMessageAt = at;
+    chat.expiresAt = Math.floor(Date.now() / 1000) + TTL_SECONDS;
+    try {
+      await store.putChat(chat);
+    } catch (err) {
+      console.error('[parakh] could not save chat', (err as Error)?.message);
+    }
+    return { reply, activeCardId: chat.activeCardId, handoff };
+  };
+
+  // 2) Which laptop does the buyer mean? ("the lenovo", "7490", "PK-XXXXX")
+  const shownIds = chat.shownIds ?? [];
+  const explicitId = typed.match(CARD_ID_IN_TEXT_RE)?.[0]?.toUpperCase() ?? null;
+  const resolved = typed ? resolveLaptops(typed, listed, shownIds) : [];
+  if (resolved.length === 1) chat.activeCardId = resolved[0];
+  else if (explicitId) chat.activeCardId = explicitId; // not in stock: the prompt says so
+
+  // 3) Fixed replies (no AI).
+  if (media && !typed) return finish(mediaReply(lang), null);
+  if (!media && isGreetingOnly(typed) && !history.some((m) => m.role === 'assistant')) return finish(welcomeReply(lang, shop), null);
+  if (!media && wantsOwner(typed)) {
+    let handoff: Handoff | null = null;
+    if (handoffAllowed(chat)) {
+      const active = chat.activeCardId ? listed.find((b) => b.card.id === chat.activeCardId) : undefined;
+      const shownTitles = (chat.shownIds ?? [])
+        .slice(0, 3)
+        .map((id) => listed.find((b) => b.card.id === id))
+        .filter((b): b is CardBundle => !!b)
+        .map((b) => `${factSheet(b.card, b.frames, base).title} (${b.card.id})`);
+      const interest = active
+        ? `${factSheet(active.card, active.frames, base).title} (${active.card.id})${active.card.listing.pricePkr ? ` listed at ${formatPkr(active.card.listing.pricePkr)}` : ''}`
+        : shownTitles.join(', ');
+      const summary = [
+        'Asked to talk to the owner/staff.',
+        interest ? `Interested in: ${interest}.` : '',
+        chat.summary ? `Chat so far: ${chat.summary}` : '',
+        `Last message: "${typed.slice(0, 160)}"`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+      handoff = handoffFor(chat, bundles, base, 'wants_owner', summary, null);
+      chat.handoffAt = new Date().toISOString();
+    }
+    return finish(staffReply(lang), handoff);
+  }
+
+  // 4) Ask the AI, with the right laptop data.
+  const activeBundle = chat.activeCardId ? listed.find((b) => b.card.id === chat.activeCardId) : undefined;
   const active = activeBundle ? factSheet(activeBundle.card, activeBundle.frames, base) : null;
-  const totalListed = bundles.filter((b) => b.card.status === 'published').length;
+  const extraLaptops = resolved
+    .filter((id) => id !== chat.activeCardId)
+    .slice(0, 2)
+    .map((id) => listed.find((b) => b.card.id === id))
+    .filter((b): b is CardBundle => !!b)
+    .map((b) => factSheet(b.card, b.frames, base));
+
+  // Link / pictures / website request: which cards to link?
+  const aboutSpecific = resolved.length > 0 || (!!activeBundle && refersToCurrent(typed));
+  const linkMode = !!typed && wantsLink(typed, aboutSpecific);
+  let linkTargets: string[] = [];
+  if (linkMode) {
+    if (resolved.length) linkTargets = resolved;
+    else if (/\b(links|all|sab|saare|sare|dono|both)\b/i.test(typed) && shownIds.length) linkTargets = shownIds.slice(0, 3);
+    else if (activeBundle) linkTargets = [activeBundle.card.id];
+    else if (shownIds.length === 1) linkTargets = shownIds;
+  }
+  const targetBundles = linkTargets.map((id) => listed.find((b) => b.card.id === id)).filter((b): b is CardBundle => !!b);
+  const linkHint = linkMode
+    ? targetBundles.length
+      ? `The buyer wants to see ${targetBundles.map((b) => factSheet(b.card, b.frames, base).title).join(' and ')}. Give these exact links: ${targetBundles.map((b) => `${base}/c/${b.card.id}`).join(' , ')}`
+      : `The buyer wants a link but it is not clear which laptop. Give the shop website ${base} and ask which laptop they want to see.`
+    : null;
+
+  const shownLines = (chat.shownIds ?? [])
+    .map((id) => listed.find((b) => b.card.id === id))
+    .filter((b): b is CardBundle => !!b)
+    .map((b) => oneLine(b, base));
 
   const system = buildSystemPrompt({
     shopName: cfg().shopName,
+    lang,
     active,
     activeMissing: chat.activeCardId && !activeBundle ? chat.activeCardId : null,
+    extraLaptops,
+    shownLines,
+    linkHint,
     summary: chat.summary,
-    totalListed,
+    totalListed: listed.length,
     siteBase: base,
   });
 
   // Fold messages that will fall out of the last-10 window, in parallel with the reply.
-  const history = chat.messages.slice(-HARD_CAP_MESSAGES);
   const overflowCount = Math.max(0, history.length + 2 - KEEP_MESSAGES);
-  const overflow = history.slice(0, overflowCount);
-  const summaryPromise = foldSummary(chat.summary, overflow, deadline);
+  const summaryPromise = foldSummary(chat.summary, history.slice(0, overflowCount), deadline);
 
   // Only the last 10 messages go word-for-word to the AI (older ones are in the summary).
   const recent = history.slice(-KEEP_MESSAGES);
-  let convo: Message[] = toConverseHistory([...recent, { role: 'user', text: clean, at: nowIso }]);
+  let convo: Message[] = toConverseHistory([...recent, { role: 'user', text: userTurn, at: nowIso }]);
 
   let handoff: Handoff | null = null;
   const ctx: ToolCtx = { bundles, base, chat, setHandoff: (h) => (handoff = h) };
 
   let reply = '';
-  for (let round = 0; round < 3; round++) {
-    const remaining = deadline - Date.now();
-    if (remaining < 1500) break;
-    const res = await converse({ system, messages: convo, maxTokens: 300, temperature: 0.4, tools: TOOLS, timeoutMs: remaining });
-    const toolUses = res.content.filter((b): b is ContentBlock.ToolUseMember => 'toolUse' in b && !!b.toolUse);
-    if (res.stopReason === 'tool_use' && toolUses.length) {
-      const results: ContentBlock[] = [];
-      for (const t of toolUses) {
-        const out = await runTool(t.toolUse.name ?? '', (t.toolUse.input ?? {}) as Record<string, unknown>, ctx);
-        results.push({ toolResult: { toolUseId: t.toolUse.toolUseId, content: [{ json: out as never }] } });
-        // If the bot opened a specific laptop, make it the active one for follow-up questions.
-        if (t.toolUse.name === 'get_laptop' && !('error' in (out as object))) chat.activeCardId = (out as { id: string }).id;
-      }
-      convo = [...convo, { role: 'assistant', content: res.content }, { role: 'user', content: results }];
-      if (res.text && !/^\s*<thinking>/i.test(res.text)) reply = res.text;
-      continue;
-    }
-    reply = res.text;
-    break;
-  }
-
-  // The owner was notified but the AI ran out of time before writing the reply.
-  if (!reply && handoff) reply = 'Thanks! I have passed your request to our staff. They will contact you here on WhatsApp soon.';
-  if (!reply) reply = FALLBACK_REPLY;
-  // Nova sometimes writes its reasoning in <thinking> tags. Buyers must never see it.
-  reply = reply.replace(/<thinking>[\s\S]*?(<\/thinking>|$)/gi, '').replace(/<\/?response>/gi, '');
-  reply = fixLinks(toWhatsappText(reply), base) || FALLBACK_REPLY;
-
-  // Save memory.
-  const newSummary = await summaryPromise;
-  const at = new Date().toISOString();
-  let msgs: ChatMessage[] = [...history, { role: 'user', text: clean, at }, { role: 'assistant', text: reply, at }];
-  if (newSummary !== null) {
-    chat.summary = newSummary;
-    msgs = msgs.slice(-KEEP_MESSAGES);
-  } else {
-    msgs = msgs.slice(-HARD_CAP_MESSAGES); // summary failed: keep a bit more, retry next time
-  }
-  chat.messages = msgs;
-  chat.lastMessageAt = at;
-  chat.expiresAt = Math.floor(Date.now() / 1000) + TTL_SECONDS;
   try {
-    await store.putChat(chat);
+    for (let round = 0; round < 3; round++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1500) break;
+      const res = await converse({ system, messages: convo, maxTokens: 350, temperature: 0.4, tools: TOOLS, timeoutMs: remaining });
+      const toolUses = res.content.filter((b): b is ContentBlock.ToolUseMember => 'toolUse' in b && !!b.toolUse);
+      if (res.stopReason === 'tool_use' && toolUses.length) {
+        const results: ContentBlock[] = [];
+        for (const t of toolUses) {
+          const out = await runTool(t.toolUse.name ?? '', (t.toolUse.input ?? {}) as Record<string, unknown>, ctx);
+          results.push({ toolResult: { toolUseId: t.toolUse.toolUseId, content: [{ json: out as never }] } });
+        }
+        convo = [...convo, { role: 'assistant', content: res.content }, { role: 'user', content: results }];
+        if (res.text && !/^\s*<thinking>/i.test(res.text)) reply = res.text;
+        continue;
+      }
+      reply = res.text;
+      break;
+    }
   } catch (err) {
-    console.error('[parakh] could not save chat', (err as Error)?.message);
+    console.error('[parakh] AI call failed', (err as Error)?.name, (err as Error)?.message);
   }
-  return { reply, activeCardId: chat.activeCardId, handoff };
+
+  // 5) Clean up and enforce the fixed rules on the AI's reply.
+  reply = reply.replace(/<thinking>[\s\S]*?(<\/thinking>|$)/gi, '').replace(/<\/?response>/gi, '');
+  reply = fixLinks(toWhatsappText(reply), base);
+  if (handoff) reply = staffReply(lang);
+  if (linkMode) {
+    const add: string[] = [];
+    for (const b of targetBundles) {
+      const link = `${base}/c/${b.card.id}`;
+      if (!reply.includes(link)) add.push(cardLine(lang, factSheet(b.card, b.frames, base).title, link));
+    }
+    if (!targetBundles.length && !reply.includes(base)) add.push(catalogLine(lang, base));
+    if (add.length) reply = [reply, ...add].filter(Boolean).join('\n\n');
+    pushShown(chat, targetBundles.map((b) => b.card.id));
+  }
+  if (!reply) reply = FALLBACK_REPLY;
+  // Laptops named in the reply count as "shown" too.
+  const named = [...reply.matchAll(new RegExp(CARD_ID_IN_TEXT_RE.source, 'gi'))].map((m) => m[0].toUpperCase());
+  if (named.length) pushShown(chat, named);
+
+  return finish(reply, handoff, summaryPromise);
 }
