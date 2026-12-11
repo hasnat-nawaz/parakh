@@ -1,0 +1,93 @@
+{
+    "type":  "laptop",
+    "make":  "Dell Inc.",
+    "model":  "Latitude 7430",
+    "serialLast4":  "YMN3",
+    "cpu":  "12th Gen Intel(R) Core(TM) i7-1265U",
+    "cores":  10,
+    "ramGb":  32,
+    "gpu":  "Intel(R) Iris(R) Xe Graphics",
+    "os":  "Microsoft Windows 11 Pro",
+    "touchscreen":  true,
+    "battery":  {
+                    "designMWh":  58003,
+                    "fullMWh":  42621,
+                    "healthPct":  73,
+                    "cycles":  0
+                },
+    "disks":  [
+                  {
+                      "type":  "SSD",
+                      "sizeGb":  512.1,
+                      "health":  "Healthy",
+                      "wearPct":  0,
+                      "model":  "PM9A1 NVMe Samsung 512GB",
+                      "bus":  "NVMe",
+                      "powerOnHours":  null,
+                      "uncorrectedReadErrors":  null,
+                      "uncorrectedWriteErrors":  null
+                  }
+              ],
+    "userProfiles":  {
+                         "count":  1,
+                         "lastUsed":  [
+                                          "2026-12-11"
+                                      ]
+                     },
+    "windows":  {
+                    "osVersion":  "10.0.26300",
+                    "osBuild":  "26300",
+                    "osArchitecture":  "64-bit",
+                    "logicalProcessors":  12,
+                    "firmwareReportedMemoryDevices":  2,
+                    "memoryModules":  [
+                                          {
+                                              "sizeGb":  16,
+                                              "smbiosMemoryType":  26,
+                                              "configuredSpeedMTs":  3200
+                                          },
+                                          {
+                                              "sizeGb":  16,
+                                              "smbiosMemoryType":  26,
+                                              "configuredSpeedMTs":  3200
+                                          }
+                                      ],
+                    "graphicsAdapters":  [
+                                             "Intel(R) Iris(R) Xe Graphics"
+                                         ],
+                    "internalPanel":  {
+                                          "approximateSizeInches":  13.9,
+                                          "preferredWidthPx":  1920,
+                                          "preferredHeightPx":  1080
+                                      },
+                    "activeDisplayMode":  {
+                                              "widthPx":  1920,
+                                              "heightPx":  1080,
+                                              "refreshHz":  60
+                                          },
+                    "cameraDetected":  true,
+                    "audioEndpointDetected":  true,
+                    "bluetoothDeviceDetected":  true,
+                    "wiFiAdapterDetected":  true,
+                    "tpmPresent":  true,
+                    "secureBootEnabled":  false,
+                    "windowsLicensed":  true,
+                    "batteryChargePct":  87,
+                    "batteryPacks":  [
+                                         {
+                                             "designMWh":  58003,
+                                             "fullMWh":  42621,
+                                             "healthPct":  73,
+                                             "cycles":  0,
+                                             "source":  "powercfg"
+                                         }
+                                     ]
+                },
+    "probeVersion":  "0.1",
+    "collectedAt":  "2026-12-11T15:01:42.3383388Z",
+    "notChecked":  [
+                       "disks[0].powerOnHours",
+                       "disks[0].uncorrectedReadErrors",
+                       "disks[0].uncorrectedWriteErrors"
+                   ]
+}

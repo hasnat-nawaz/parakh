@@ -1,0 +1,38 @@
+# ---------------------------------------------------------------
+# Parakh .gitignore
+# Only the website (web/), its API (netlify/ + server/ + shared/)
+# and the public docs are pushed to GitHub.
+# ---------------------------------------------------------------
+
+# Private folders: AWS code + setup guide, and the probe kit that
+# goes to laptops. They stay on your computer only.
+/aws/
+/probe-kit/
+*.zip
+
+# Secrets: never push these
+.env
+.env.*
+!.env.example
+parakh-config.json
+parakh-report.json
+*.pem
+.wwebjs_auth/
+.wwebjs_cache/
+
+# Build output and tools
+node_modules/
+dist/
+.netlify/
+coverage/
+*.log
+npm-debug.log*
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Notes for the AI coding assistant (local only)
+CLAUDE.md
