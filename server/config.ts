@@ -18,7 +18,7 @@ export function cfg() {
     botKey: e.BOT_KEY || '',
     botNumber: (e.BOT_WHATSAPP_NUMBER || '').replace(/\D/g, ''),
     publicSiteUrl: (e.PUBLIC_SITE_URL || e.URL || '').replace(/\/+$/, ''),
-    shopName: e.SHOP_NAME || 'Bilal Laptops (SYNTHETIC)',
+    shopName: e.SHOP_NAME || 'Parakh (SYNTHETIC)',
   };
 }
 

@@ -194,8 +194,8 @@ describe('chat helpers', () => {
   it('fixLinks keeps our links and removes invented ones', () => {
     const base = 'https://parakh-demo.netlify.app';
     expect(fixLinks('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.', base)).toBe('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.');
-    expect(fixLinks('Details: bilal.pk/laptop and www.bilal.com.', base)).toBe('Details: and.');
-    expect(fixLinks('Visit https://bilal.pk/laptop/123 now', base)).toBe('Visit now');
+    expect(fixLinks('Details: fakeshop.pk/laptop and www.fakeshop.com.', base)).toBe('Details: and.');
+    expect(fixLinks('Visit https://fakeshop.pk/laptop/123 now', base)).toBe('Visit now');
     expect(fixLinks('Price is Rs 1.5 lakh, e.g. i5.', base)).toBe('Price is Rs 1.5 lakh, e.g. i5.');
   });
 });

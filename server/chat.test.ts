@@ -86,7 +86,7 @@ describe('a real conversation (the one from the screenshot)', () => {
 
     // 1. Hello -> fixed English welcome, asks what type of laptop.
     let r = await say(u, 'hello');
-    expect(r.reply).toBe('Hello! 👋 Welcome to Bilal Laptops. What type of laptop are you looking for?');
+    expect(r.reply).toBe('Hello! 👋 Welcome to Parakh. What type of laptop are you looking for?');
 
     // 2. They say what they want -> options (AI uses search_inventory).
     r = await say(u, 'I need a laptop for office work under 1 lakh');
@@ -96,7 +96,7 @@ describe('a real conversation (the one from the screenshot)', () => {
     r = await say(u, '7490 ka link bhej dain');
     expect(r.reply).toContain(`${BASE}/c/${t7490}`);
     expect(r.activeCardId).toBe(t7490);
-    expect(r.reply).not.toMatch(/bilal\.pk/);
+    expect(r.reply).not.toMatch(/fakeshop\.pk/);
 
     // 4. "link tou do" -> link to the laptop being discussed.
     r = await say(u, 'link tou do');

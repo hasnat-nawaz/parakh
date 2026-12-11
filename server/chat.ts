@@ -119,7 +119,7 @@ const TOOLS: Tool[] = [
   },
 ];
 
-/** "Bilal Laptops (SYNTHETIC)" -> "Bilal Laptops" for a natural greeting. */
+/** "Parakh (SYNTHETIC)" -> "Parakh" for a natural greeting. */
 export function chatShopName(name: string): string {
   return name.replace(/\s*\(.*?\)\s*/g, ' ').trim() || 'our shop';
 }
@@ -205,7 +205,7 @@ export function toConverseHistory(messages: ChatMessage[]): Message[] {
 
 /**
  * Remove any link that is not on our own site (the AI sometimes invents "shopname.pk/laptop").
- * Keeps https://<our host>/... links. Bare domains like "bilal.pk/laptop" are removed too.
+ * Keeps https://<our host>/... links. Bare domains like "fakeshop.pk/laptop" are removed too.
  */
 export function fixLinks(reply: string, siteBase: string): string {
   let host = '';

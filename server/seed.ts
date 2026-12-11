@@ -1,4 +1,4 @@
-// Synthetic demo shop: "Bilal Laptops (SYNTHETIC)" with 10 sample laptops.
+// Synthetic demo shop: "Parakh (SYNTHETIC)" with 10 sample laptops.
 // All values are made up. Cards are marked demo=true so they can be removed with one click.
 // Seed photos have no image file: the website shows a "sample" placeholder for them.
 import { newCardId } from '../shared/ids';

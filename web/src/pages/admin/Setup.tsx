@@ -163,7 +163,7 @@ export function Setup() {
         </form>
       </Section>
 
-      <Section title="Demo data" subtitle='10 synthetic laptops for "Bilal Laptops (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
+      <Section title="Demo data" subtitle='10 synthetic laptops for "Parakh (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!!busy} onClick={() => seed(true)}>
             {busy === 'seed' && <Spinner />} Add 10 demo laptops
