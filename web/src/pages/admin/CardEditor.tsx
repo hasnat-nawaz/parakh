@@ -25,7 +25,7 @@ export function CardEditor() {
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ price: '', warranty: '', notes: '', listingText: '' });
   const formLoaded = useRef(false);
-  // White background before the AI check (remembered on this device).
+  // Blur the background before the AI check (remembered on this device).
   const [cleanBg, setCleanBg] = useState(() => {
     try {
       return localStorage.getItem('parakh_clean_bg') !== '0';
@@ -119,7 +119,7 @@ export function CardEditor() {
       setSelected(newFrameId);
       toast(
         cleanBg && !prepared.cleaned
-          ? `${STEP_INFO[step].short}: could not find the laptop edges, so the photo was uploaded as it is. AI check started.`
+          ? `${STEP_INFO[step].short}: could not find the laptop, so the photo was uploaded without blur. AI check started.`
           : `${STEP_INFO[step].short}: photo uploaded. AI check started.`,
       );
     } catch (err) {
@@ -287,7 +287,7 @@ export function CardEditor() {
                   }
                 }}
               />
-              White background before the AI check (recommended: the AI only looks at the laptop)
+              Blur the background before the AI check (recommended: the AI only looks at the laptop)
             </label>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {STEPS.map((step) => {
