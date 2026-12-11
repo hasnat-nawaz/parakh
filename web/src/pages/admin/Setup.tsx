@@ -79,6 +79,21 @@ export function Setup() {
     }
   }
 
+  async function clearChats() {
+    if (!confirm('Delete the chat memory of ALL WhatsApp buyers? The bot will treat everyone as a new customer. Cards are not touched.')) return;
+    setBusy('clear');
+    try {
+      const r = await api<{ deleted: number }>('/api/admin/chats', { method: 'DELETE', admin: true, timeoutMs: 40_000 });
+      testUser.current = `website-test-${Math.random().toString(36).slice(2, 7)}`;
+      setChat([]);
+      toast(`Chat memory cleared (${r.deleted} chat${r.deleted === 1 ? '' : 's'})`);
+    } catch (e) {
+      toast((e as Error).message, 'error');
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function seed(add: boolean) {
     if (!add && !confirm('Delete all demo laptops (only the ones marked "demo")?')) return;
     setBusy(add ? 'seed' : 'unseed');
@@ -117,7 +132,13 @@ export function Setup() {
         </Section>
       )}
 
-      <Section title="Test the WhatsApp bot (without WhatsApp)" subtitle='Same brain as the real bot. Try: "PK-XXXXX battery kitni hai?" or "60k tak koi i5 laptop hai?"'>
+      <Section title="Test the WhatsApp bot (without WhatsApp)" subtitle='Same brain as the real bot. Try: "hi", then "I need a laptop for office work under 1 lakh", then "send me the link for the lenovo", then "can I talk to the owner?"'
+        right={
+          <button className="btn-danger px-3 py-1.5 text-xs" disabled={!!busy} onClick={clearChats}>
+            {busy === 'clear' && <Spinner />} Clear all chat memory
+          </button>
+        }
+      >
         <div className="h-72 overflow-y-auto rounded-xl bg-[#efeae2] p-3">
           {chat.length === 0 && <p className="mt-24 text-center text-xs text-zinc-500">Send a message to start</p>}
           {chat.map((m, i) => (
@@ -142,7 +163,7 @@ export function Setup() {
         </form>
       </Section>
 
-      <Section title="Demo data" subtitle='10 synthetic laptops for "Bilal Laptops (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
+      <Section title="Demo data" subtitle='10 synthetic laptops for "Parakh (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!!busy} onClick={() => seed(true)}>
             {busy === 'seed' && <Spinner />} Add 10 demo laptops

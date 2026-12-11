@@ -15,19 +15,21 @@
 //    PATCH /api/cards/:id                   listing fields, remove/restore/add defect boxes
 //    DELETE /api/cards/:id                  delete card + photos
 //    POST /api/cards/:id/upload-urls        presigned S3 upload URLs
+//    POST /api/cards/:id/outline            find the laptop in a photo (for the white background)
 //    DELETE /api/cards/:id/frames/:frameId  delete one photo
 //    POST /api/cards/:id/frames/:frameId/retry   re-run AI on a photo
 //    POST /api/cards/:id/listing            generate listing text
 //    POST /api/cards/:id/publish            human approval -> public
 //    POST /api/cards/:id/unpublish          hide from public
 //    POST /api/admin/test-chat              talk to the bot brain from the website
+//    DELETE /api/admin/chats                delete all WhatsApp chat memory (fresh start)
 //    GET  /api/admin/check                  setup check (env vars, DynamoDB, S3)
 //    POST /api/admin/check-ai               one tiny Bedrock call
 //    POST /api/admin/seed | DELETE /api/admin/seed   add / remove synthetic demo laptops
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { newCardId, newDefectId, newFrameId } from '../shared/ids';
 import { normalizeProbe, probeLooksValid } from '../shared/normalize';
-import { chatSchema, loginSchema, patchCardSchema, publishSchema, testChatSchema, uploadUrlsSchema } from '../shared/schema';
+import { chatSchema, loginSchema, outlineSchema, patchCardSchema, publishSchema, testChatSchema, uploadUrlsSchema } from '../shared/schema';
 import { CARD_ID_RE, type Card, type Frame } from '../shared/types';
 import { converse } from './ai';
 import { getS3 } from './aws';
@@ -37,6 +39,7 @@ import { db, type CardBundle } from './db';
 import { errorResponse, HttpError, json, readJson } from './http';
 import { generateListing } from './listing';
 import { runMockVision } from './mock';
+import { findLaptopOutline } from './outline';
 import { deleteDemo, seedDemo } from './seed';
 import { deleteObjects, frameKey, isStaticKey, mockObjects, presignPut, retriggerAnalysis } from './storage';
 import { siteUrl, toAdmin, toPublic, toSummary } from './views';
@@ -132,6 +135,12 @@ async function handleProbe(req: Request) {
     }
   }
   throw new HttpError(500, 'Could not create a unique card id. Try again.');
+}
+
+async function handleOutline(req: Request) {
+  requireAdmin(req);
+  const body = outlineSchema.parse(await readJson(req, 1_000_000));
+  return json({ points: await findLaptopOutline(body.image, body.width, body.height) });
 }
 
 async function handleUploadUrls(req: Request, id: string) {
@@ -380,6 +389,10 @@ export async function route(req: Request): Promise<Response> {
   if (seg[0] === 'admin') {
     if (seg[1] === 'check' && m === 'GET') return handleCheck(req);
     if (seg[1] === 'check-ai' && m === 'POST') return handleCheckAi(req);
+    if (seg[1] === 'chats' && m === 'DELETE') {
+      requireAdmin(req);
+      return json({ deleted: await db().deleteAllChats() });
+    }
     if (seg[1] === 'test-chat' && m === 'POST') {
       requireAdmin(req);
       const body = testChatSchema.parse(await readJson(req));
@@ -419,6 +432,7 @@ export async function route(req: Request): Promise<Response> {
     }
     if (seg.length === 3 && m === 'POST') {
       if (seg[2] === 'upload-urls') return handleUploadUrls(req, id);
+      if (seg[2] === 'outline') return handleOutline(req);
       if (seg[2] === 'listing') return handleListing(req, id);
       if (seg[2] === 'publish') return handlePublish(req, id);
       if (seg[2] === 'unpublish') return handleUnpublish(req, id);

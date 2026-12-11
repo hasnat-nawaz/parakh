@@ -122,11 +122,11 @@ describe('full flow (mock mode)', () => {
     expect(t.body.activeCardId).toBe(cardId);
   });
 
-  it('chat: greeting in English, photo -> text only, owner handoff once per 30 min', async () => {
+  it('chat: greeting in English, photo -> text only, owner handoff once per 30 min (api)', async () => {
     const h = { 'x-bot-key': 'test-bot' };
     const u = 'wa_handofftest';
     const hi = await call('POST', '/api/chat', { from: u, text: 'hi' }, h);
-    expect(hi.body.reply).toMatch(/What kind of laptop/);
+    expect(hi.body.reply).toMatch(/What type of laptop/);
     expect(hi.body.handoff).toBeNull();
     const pic = await call('POST', '/api/chat', { from: u, text: '', media: 'image' }, h);
     expect(pic.body.reply).toMatch(/only read text/);
@@ -194,8 +194,8 @@ describe('chat helpers', () => {
   it('fixLinks keeps our links and removes invented ones', () => {
     const base = 'https://parakh-demo.netlify.app';
     expect(fixLinks('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.', base)).toBe('See https://parakh-demo.netlify.app/c/PK-CVANX for photos.');
-    expect(fixLinks('Details: bilal.pk/laptop and www.bilal.com.', base)).toBe('Details: and.');
-    expect(fixLinks('Visit https://bilal.pk/laptop/123 now', base)).toBe('Visit now');
+    expect(fixLinks('Details: fakeshop.pk/laptop and www.fakeshop.com.', base)).toBe('Details: and.');
+    expect(fixLinks('Visit https://fakeshop.pk/laptop/123 now', base)).toBe('Visit now');
     expect(fixLinks('Price is Rs 1.5 lakh, e.g. i5.', base)).toBe('Price is Rs 1.5 lakh, e.g. i5.');
   });
 });

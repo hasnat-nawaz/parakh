@@ -38,7 +38,7 @@ export function Catalog() {
   return (
     <div>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Bilal Laptops (SYNTHETIC)</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Parakh (SYNTHETIC)</h1>
         <p className="mt-1 text-sm text-zinc-500">
           Har laptop ki asli report: specs aur battery laptop se khud parhi gayi, photos AI se check hui, dukaan ne confirm kiya.
         </p>

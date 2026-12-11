@@ -12,7 +12,7 @@ import { CopyButton, ErrorBox, GradeBadge, PageLoader, Section, Spinner, StatusC
 import { api, putToS3 } from '../../lib/api';
 import { prepareFile } from '../../lib/image';
 
-const STUCK_MS = 90_000;
+const STUCK_MS = 150_000; // the photo AI retries by itself for up to ~2 min
 
 export function CardEditor() {
   const { id = '' } = useParams();
@@ -25,6 +25,14 @@ export function CardEditor() {
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ price: '', warranty: '', notes: '', listingText: '' });
   const formLoaded = useRef(false);
+  // White background before the AI check (remembered on this device).
+  const [cleanBg, setCleanBg] = useState(() => {
+    try {
+      return localStorage.getItem('parakh_clean_bg') !== '0';
+    } catch {
+      return true;
+    }
+  });
   // S3 gives a new signed photo URL on every load. Keep the first one (valid 1 hour) so the
   // 3-second polling doesn't re-download every photo.
   const urlCache = useRef(new Map<string, { url: string; at: number }>());
@@ -89,7 +97,16 @@ export function CardEditor() {
     setSlot((s) => ({ ...s, [step]: file.type.startsWith('video/') ? 'Sabse saaf frame dhoond rahe hain…' : 'Photo tayyar ho rahi hai…' }));
     let newFrameId: string | null = null;
     try {
-      const prepared = await prepareFile(file, (pct) => setSlot((s) => ({ ...s, [step]: `Sabse saaf frame dhoond rahe hain… ${pct}%` })));
+      const prepared = await prepareFile(file, {
+        onProgress: (pct) => setSlot((s) => ({ ...s, [step]: `Sabse saaf frame dhoond rahe hain… ${pct}%` })),
+        onStage: (message) => setSlot((s) => ({ ...s, [step]: message })),
+        findOutline: cleanBg
+          ? (image, width, height) =>
+              api<{ points: [number, number][] | null }>(`/api/cards/${id}/outline`, { admin: true, body: { image, width, height }, timeoutMs: 15_000 })
+                .then((r) => r.points)
+                .catch(() => null)
+          : undefined,
+      });
       setSlot((s) => ({ ...s, [step]: 'Upload ho rahi hai…' }));
       const { uploads } = await api<{ uploads: { frameId: string; uploadUrl: string }[] }>(`/api/cards/${id}/upload-urls`, {
         admin: true,
@@ -100,7 +117,11 @@ export function CardEditor() {
       // Replace: remove the older photo(s) of this side only after the new one is safely uploaded.
       for (const f of old) await api(`/api/cards/${id}/frames/${f.frameId}`, { method: 'DELETE', admin: true }).catch(() => undefined);
       setSelected(newFrameId);
-      toast(`${STEP_INFO[step].short}: photo upload ho gayi. AI check shuru.`);
+      toast(
+        cleanBg && !prepared.cleaned
+          ? `${STEP_INFO[step].short}: could not find the laptop edges, so the photo was uploaded as it is. AI check started.`
+          : `${STEP_INFO[step].short}: photo uploaded. AI check started.`,
+      );
     } catch (err) {
       if (newFrameId) await api(`/api/cards/${id}/frames/${newFrameId}`, { method: 'DELETE', admin: true }).catch(() => undefined);
       toast((err as Error).message, 'error');
@@ -253,6 +274,21 @@ export function CardEditor() {
             subtitle="Har side ki ek photo ya chhota clip. Clip se app sabse saaf frame khud chun legi."
             right={<div className="h-2 w-24 overflow-hidden rounded-full bg-zinc-100"><div className="h-full bg-zinc-900" style={{ width: `${(photoCount / 6) * 100}%` }} /></div>}
           >
+            <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-zinc-600">
+              <input
+                type="checkbox"
+                checked={cleanBg}
+                onChange={(e) => {
+                  setCleanBg(e.target.checked);
+                  try {
+                    localStorage.setItem('parakh_clean_bg', e.target.checked ? '1' : '0');
+                  } catch {
+                    /* ignore */
+                  }
+                }}
+              />
+              White background before the AI check (recommended: the AI only looks at the laptop)
+            </label>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {STEPS.map((step) => {
                 const f = framesByStep(step)[0];

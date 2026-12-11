@@ -35,3 +35,9 @@ The shape of every request and response is unchanged unless a line below says ot
 - `server/api.test.ts`: seed test expects 4 cards instead of 10.
 - The photo files live in the website (`ui-preview/public/photos/`). When the new UI is deployed as the Netlify site,
   `/photos/...` is served from there.
+
+### Merge with main (bot rules, shop renamed to Parakh)
+- `server/seed.ts`: merge conflict on the first comment line only. Kept both: shop name "Parakh (SYNTHETIC)", 4 sample laptops.
+- `server/chat.test.ts` ("a real conversation"): the seed no longer has Dell Latitude 7490 / ThinkPad T480 / L490.
+  The same conversation now uses Dell Latitude 7420 (for 7490) and Lenovo ThinkPad T14 (for T480 and L490).
+  The bot code itself is unchanged.

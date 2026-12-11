@@ -1,4 +1,4 @@
-// Synthetic demo shop: "Bilal Laptops (SYNTHETIC)" with the website's 4 sample laptops.
+// Synthetic demo shop: "Parakh (SYNTHETIC)" with the website's 4 sample laptops.
 // All values are made up. Cards are marked demo=true so they can be removed with one click.
 // Each card has ONE square sample photo that ships with the website (public/photos/), stored on the
 // keyboard frame as s3Key "static/photos/<file>.jpg" (see storage.ts). The other 5 frames have no image.

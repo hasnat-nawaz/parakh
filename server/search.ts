@@ -34,6 +34,13 @@ export interface SearchResult {
   totalListed: number;
 }
 
+const BRANDS = new Set([
+  'dell', 'hp', 'lenovo', 'apple', 'macbook', 'mac', 'asus', 'acer', 'msi', 'razer', 'samsung', 'huawei', 'xiaomi', 'lg', 'toshiba', 'sony',
+  'microsoft', 'surface', 'thinkpad', 'latitude', 'elitebook', 'probook', 'zbook', 'precision', 'inspiron', 'vostro', 'xps', 'pavilion',
+  'envy', 'spectre', 'omen', 'ideapad', 'yoga', 'legion', 'zenbook', 'vivobook', 'rog', 'tuf', 'aspire', 'nitro', 'predator', 'swift',
+  'chromebook', 'alienware', 'galaxy', 'matebook', 'gram', 'dynabook', 'vaio',
+]);
+
 const SYNONYMS: Record<string, string[]> = {
   i3: ['core i3'], i5: ['core i5'], i7: ['core i7'], i9: ['core i9'],
   ryzen: ['amd'], thinkpad: ['lenovo'], elitebook: ['hp'], latitude: ['dell'], probook: ['hp'],
@@ -72,11 +79,17 @@ function toHit(b: CardBundle, base: string): SearchHit {
 
 export function searchInventory(bundles: CardBundle[], args: SearchArgs, base = ''): SearchResult {
   const listed = bundles.filter((b) => b.card.status === 'published');
-  const tokens = (args.query ?? '')
+  let tokens = (args.query ?? '')
     .toLowerCase()
     .replace(/[^a-z0-9.\s-]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length > 1 && !['laptop', 'laptops', 'any', 'koi', 'hai', 'the', 'with', 'and', 'for', 'chahiye'].includes(t));
+
+  // Words that match no laptop at all: drop general ones ("office", "work", "need"), but keep
+  // brand/model words ("macbook", "x360") so an unknown model correctly finds nothing.
+  const known = (t: string) => listed.some((b) => haystack(b).includes(t) || (SYNONYMS[t] ?? []).some((s) => haystack(b).includes(s)));
+  const productLike = (t: string) => BRANDS.has(t) || (/\d/.test(t) && /[a-z]/.test(t) && !/^\d+(gb|tb|k|lakh|lac)$/.test(t));
+  tokens = tokens.filter((t) => known(t) || productLike(t) || /^\d+gb$/.test(t));
 
   const scored = listed
     .filter((b) => (args.maxPricePkr ? (b.card.listing.pricePkr ?? Infinity) <= args.maxPricePkr : true))
