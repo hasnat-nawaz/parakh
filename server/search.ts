@@ -9,6 +9,9 @@ export interface SearchArgs {
   query?: string;
   maxPricePkr?: number | null;
   minRamGb?: number | null;
+  /** What the laptop is for, e.g. "university / studies", "gaming" (from chatRules.parseUses). */
+  uses?: string[];
+  brand?: string | null;
   limit?: number;
 }
 
@@ -77,9 +80,45 @@ function toHit(b: CardBundle, base: string): SearchHit {
   };
 }
 
+/** Extra points for laptops that suit what the buyer will use it for. */
+function useScore(b: CardBundle, uses: string[]): number {
+  if (!uses.length) return 0;
+  const d = b.card.device;
+  const ram = d.ramGb ?? 0;
+  const cpu = (d.cpu ?? '').toLowerCase();
+  const gpu = (d.gpu ?? '').toLowerCase();
+  const strongCpu = /i7|i9|ryzen [79]|ultra [79]/.test(cpu);
+  const midCpu = strongCpu || /i5|ryzen 5|ultra 5/.test(cpu);
+  const dedicated = /nvidia|geforce|rtx|gtx|quadro|radeon rx|radeon pro/.test(gpu);
+  const ssd = d.disks.some((x) => /ssd|nvme/i.test(x.type ?? ''));
+  let s = 0;
+  for (const u of uses) {
+    if (u.startsWith('university') || u === 'programming') s += (ram >= 8 ? 1 : 0) + (ram >= 16 ? 1 : 0) + (midCpu ? 1 : 0) + (ssd ? 1 : 0);
+    if (u === 'gaming') s += (dedicated ? 4 : 0) + (ram >= 16 ? 1 : 0);
+    if (u.startsWith('design')) s += (dedicated ? 2 : 0) + (ram >= 16 ? 2 : 0) + (strongCpu ? 1 : 0);
+    if (u === 'office work') s += (ssd ? 1 : 0) + (ram >= 8 ? 1 : 0);
+  }
+  return s;
+}
+
+/**
+ * Pick `limit` laptops from a ranked list so the buyer sees the whole price range:
+ * among the good matches, the most expensive one within budget, the cheapest, and ones in between.
+ */
+function spread<T extends { b: CardBundle; score: number }>(ranked: T[], limit: number): T[] {
+  if (ranked.length <= limit) return ranked;
+  const best = ranked[0].score;
+  const good = ranked.filter((x) => x.score >= best - 1);
+  const pool = (good.length >= limit ? good : ranked).slice().sort((a, b) => (b.b.card.listing.pricePkr ?? 0) - (a.b.card.listing.pricePkr ?? 0));
+  const picked = new Set<number>();
+  for (let i = 0; i < limit; i++) picked.add(Math.round((i * (pool.length - 1)) / (limit - 1)));
+  return [...picked].map((i) => pool[i]);
+}
+
 export function searchInventory(bundles: CardBundle[], args: SearchArgs, base = ''): SearchResult {
   const listed = bundles.filter((b) => b.card.status === 'published');
-  let tokens = (args.query ?? '')
+  let tokens = [args.query ?? '', args.brand ?? '']
+    .join(' ')
     .toLowerCase()
     .replace(/[^a-z0-9.\s-]/g, ' ')
     .split(/\s+/)
@@ -103,12 +142,16 @@ export function searchInventory(bundles: CardBundle[], args: SearchArgs, base = 
         const gb = t.match(/^(\d+)gb$/);
         if (gb && (b.card.device.ramGb === Number(gb[1]) || hay.includes(`${gb[1]} gb`))) score += 2;
       }
-      return { b, score };
+      return { b, score, match: score };
     })
-    .filter((x) => !tokens.length || x.score > 0)
-    .sort((a, b) => b.score - a.score || (a.b.card.listing.pricePkr ?? 0) - (b.b.card.listing.pricePkr ?? 0));
+    .filter((x) => !tokens.length || x.match > 0)
+    .map((x) => ({ ...x, score: x.score + useScore(x.b, args.uses ?? []) }))
+    // Equal matches: with a budget, the better (pricier) laptop first; without, the cheaper first.
+    .sort((a, b) => b.score - a.score || (args.maxPricePkr ? -1 : 1) * ((a.b.card.listing.pricePkr ?? 0) - (b.b.card.listing.pricePkr ?? 0)));
 
-  const results = scored.slice(0, args.limit ?? 5).map(({ b }) => toHit(b, base));
+  const limit = args.limit ?? 5;
+  const chosen = args.maxPricePkr ? spread(scored, limit) : scored.slice(0, limit);
+  const results = chosen.map(({ b }) => toHit(b, base));
   if (results.length || !listed.length) return { results, totalListed: listed.length };
 
   // Nothing matched: suggest the closest laptops instead (within budget, nearest price first).

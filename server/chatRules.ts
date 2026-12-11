@@ -162,3 +162,78 @@ export function cardLine(lang: Lang, title: string, link: string): string {
   if (lang === 'urdu') return `${title} کی تصاویر اور مکمل رپورٹ: ${link}`;
   return `Photos and full report for the ${title}: ${link}`;
 }
+
+// ---------- buyer needs (budget, use, brand), remembered for the whole chat ----------
+
+/** "130k", "1.3 lakh", "1 lakh 30", "Rs 130,000", "budget 130" -> 130000. Biggest amount wins (ranges). */
+export function parseBudget(text: string): number | null {
+  const t = text.toLowerCase().replace(/(\d),(\d{3})/g, '$1$2');
+  const found: number[] = [];
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:lakh|lac|lacs|lakhs|lk)\b(?:\s*(\d{1,2})\s*(?:k|hazar|hazaar|thousand)?\b)?/g)) {
+    found.push(Math.round(Number(m[1]) * 100000 + (m[2] ? Number(m[2]) * 1000 : 0)));
+  }
+  for (const m of t.matchAll(/(\d+(?:\.\d+)?)\s*(?:k|hazar|hazaar|thousand)\b/g)) found.push(Math.round(Number(m[1]) * 1000));
+  for (const m of t.matchAll(/(?:rs\.?|pkr|rupees?)?\s*\b(\d{5,7})\b/g)) found.push(Number(m[1]));
+  if (!found.length && /\b(budget|under|upto|up to|tak|within|max|around|range)\b/.test(t)) {
+    for (const m of t.matchAll(/\b(\d{2,3})\b/g)) found.push(Number(m[1]) * 1000);
+  }
+  const ok = found.filter((n) => n >= 10_000 && n <= 3_000_000);
+  return ok.length ? Math.max(...ok) : null;
+}
+
+const USE_WORDS: [string, RegExp][] = [
+  ['university / studies', /\b(uni|university|universities|college|student|students|studies|study|assignments?|parhai|padhai|school|semester|fyp)\b/i],
+  ['programming', /\b(programming|coding|code|developer|development|software|android studio|python|java)\b/i],
+  ['gaming', /\b(gaming|games?|gamer|pubg|valorant|gta)\b/i],
+  ['design / video editing', /\b(design|designing|graphic|graphics|photoshop|illustrator|editing|video|premiere|after effects|autocad|3d|rendering|blender)\b/i],
+  ['office work', /\b(office|business|excel|word|emails?|browsing|zoom|meetings?)\b/i],
+];
+const BRAND_WORDS = ['dell', 'hp', 'lenovo', 'apple', 'macbook', 'asus', 'acer', 'msi', 'microsoft', 'surface', 'thinkpad', 'samsung', 'huawei'];
+
+export function parseUses(text: string): string[] {
+  return USE_WORDS.filter(([, re]) => re.test(text)).map(([name]) => name);
+}
+
+/** Merge what this message says into what we already know. Returns the new prefs and whether anything changed. */
+export function mergePrefs(
+  old: { budgetPkr?: number | null; uses?: string[]; brand?: string | null; minRamGb?: number | null } | undefined,
+  text: string,
+): { prefs: { budgetPkr: number | null; uses: string[]; brand: string | null; minRamGb: number | null }; changed: boolean } {
+  const prev = { budgetPkr: old?.budgetPkr ?? null, uses: old?.uses ?? [], brand: old?.brand ?? null, minRamGb: old?.minRamGb ?? null };
+  const budget = parseBudget(text);
+  const uses = parseUses(text);
+  const lower = text.toLowerCase();
+  const brand = BRAND_WORDS.find((b) => new RegExp(`\\b${b}\\b`).test(lower)) ?? null;
+  const ram = lower.match(/\b(8|12|16|24|32|64)\s*gb\b/);
+  const next = {
+    budgetPkr: budget ?? prev.budgetPkr,
+    uses: [...new Set([...uses, ...prev.uses])].slice(0, 3),
+    brand: /\b(any brand|koi bhi|kisi bhi|doesn'?t matter|no preference)\b/.test(lower) ? null : (brand ?? prev.brand),
+    minRamGb: ram ? Number(ram[1]) : prev.minRamGb,
+  };
+  return { prefs: next, changed: JSON.stringify(next) !== JSON.stringify(prev) };
+}
+
+/** Is the buyer asking for laptop options (not about one specific laptop)? */
+export function wantsOptions(text: string): boolean {
+  return /\b(option|options|suggest|recommend|show|which|any|other|others|more|else|alternatives?|kuch|aur|dusra|doosra|koi|budget|under|upto|tak|range|need|want|looking|chahiye|chahye|laptops?|best|better)\b/i.test(text);
+}
+
+export function prefsLine(p: { budgetPkr?: number | null; uses?: string[]; brand?: string | null; minRamGb?: number | null } | undefined): string {
+  if (!p) return '';
+  const parts = [
+    p.budgetPkr ? `budget up to Rs ${p.budgetPkr.toLocaleString('en-PK')}` : '',
+    p.uses?.length ? `use: ${p.uses.join(', ')}` : '',
+    p.brand ? `brand: ${p.brand}` : '',
+    p.minRamGb ? `at least ${p.minRamGb}GB RAM` : '',
+  ].filter(Boolean);
+  return parts.join('; ');
+}
+
+/** Used when the AI is too slow: list the options the website already found. */
+export function optionsReply(lang: Lang, items: { title: string; pricePkr: number | null; link: string }[]): string {
+  const lines = items.map((x) => `• ${x.title}${x.pricePkr ? ` - Rs ${x.pricePkr.toLocaleString('en-PK')}` : ''}\n  ${x.link}`).join('\n');
+  if (lang === 'roman') return `Aap ke liye ye options hain:\n${lines}\n\nIn mein se kaunsa pasand aaya?`;
+  if (lang === 'urdu') return `آپ کے لیے یہ آپشنز ہیں:\n${lines}\n\nان میں سے کون سا پسند آیا؟`;
+  return `Here are some options for you:\n${lines}\n\nWhich one do you like?`;
+}

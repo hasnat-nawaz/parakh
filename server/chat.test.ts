@@ -70,6 +70,37 @@ describe('chat rules', () => {
   });
 });
 
+describe('buyer needs are remembered and combined', () => {
+  it('reads budgets and uses', () => {
+    expect(rules.parseBudget('my budget is 130k')).toBe(130000);
+    expect(rules.parseBudget('1.3 lakh tak')).toBe(130000);
+    expect(rules.parseBudget('1 lakh 30 hazar')).toBe(130000);
+    expect(rules.parseBudget('Rs 130,000')).toBe(130000);
+    expect(rules.parseBudget('budget 130')).toBe(130000);
+    expect(rules.parseBudget('between 60k and 90k')).toBe(90000);
+    expect(rules.parseBudget('dell 7490 16gb')).toBeNull();
+    expect(rules.parseUses('I need it for my university and some coding')).toEqual(['university / studies', 'programming']);
+  });
+  it('keeps earlier needs when a new one is added', () => {
+    let p = rules.mergePrefs(undefined, 'I want a laptop for university').prefs;
+    p = rules.mergePrefs(p, 'my budget is 130k').prefs;
+    expect(p).toMatchObject({ budgetPkr: 130000, uses: ['university / studies'] });
+    expect(rules.mergePrefs(p, 'ok show me').changed).toBe(false);
+  });
+  it('130k + university: shows the range, including the expensive one (mock)', async () => {
+    await call('POST', '/api/admin/seed', {}, admin);
+    const u = 'wa_budget_buyer';
+    await say(u, 'hello');
+    await say(u, 'I want a laptop for my university');
+    const r = await say(u, 'my budget is 130k');
+    expect(r.reply).toMatch(/ThinkPad X1 Carbon Gen 7 \(Rs 115,000\)/); // the best one near the budget
+    expect(r.reply).toMatch(/Rs 6\d,\d{3}/); // and a cheaper option
+    expect(r.reply).not.toMatch(/Precision 5530/); // 145k is over budget
+    expect(r.reply).not.toMatch(/L490/); // weak i3, not good for university
+    await call('DELETE', '/api/admin/seed', undefined, admin);
+  });
+});
+
 describe('a real conversation (the one from the screenshot)', () => {
   const ids: Record<string, string> = {};
   const u = 'wa_screenshot_buyer';
@@ -90,7 +121,7 @@ describe('a real conversation (the one from the screenshot)', () => {
 
     // 2. They say what they want -> options (AI uses search_inventory).
     r = await say(u, 'I need a laptop for office work under 1 lakh');
-    expect(r.reply).toMatch(/We have/);
+    expect(r.reply).toMatch(/Options for you|We have/);
 
     // 3. "7490 ka link bhej dain" -> real link to the Dell 7490. Still English (only 1 Roman Urdu msg).
     r = await say(u, '7490 ka link bhej dain');
