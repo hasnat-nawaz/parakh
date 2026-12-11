@@ -93,10 +93,10 @@ describe('buyer needs are remembered and combined', () => {
     await say(u, 'hello');
     await say(u, 'I want a laptop for my university');
     const r = await say(u, 'my budget is 130k');
-    expect(r.reply).toMatch(/ThinkPad X1 Carbon Gen 7 \(Rs 115,000\)/); // the best one near the budget
-    expect(r.reply).toMatch(/Rs 6\d,\d{3}/); // and a cheaper option
-    expect(r.reply).not.toMatch(/Precision 5530/); // 145k is over budget
-    expect(r.reply).not.toMatch(/L490/); // weak i3, not good for university
+    // Seed = the website's 4 sample laptops (see CHANGES.md).
+    expect(r.reply).toMatch(/Dell Latitude 7420 \(Rs 96,000\)/); // the best one near the budget
+    expect(r.reply).toMatch(/Rs 8\d,\d{3}/); // and a cheaper option
+    expect(r.reply).not.toMatch(/MacBook/); // 289k is over budget
     await call('DELETE', '/api/admin/seed', undefined, admin);
   });
 });

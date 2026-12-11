@@ -41,3 +41,18 @@ The shape of every request and response is unchanged unless a line below says ot
 - `server/chat.test.ts` ("a real conversation"): the seed no longer has Dell Latitude 7490 / ThinkPad T480 / L490.
   The same conversation now uses Dell Latitude 7420 (for 7490) and Lenovo ThinkPad T14 (for T480 and L490).
   The bot code itself is unchanged.
+- `server/chat.test.ts` ("130k + university"): expects the Dell Latitude 7420 (Rs 96,000) as the best option under the
+  budget, a cheaper Rs 8x,xxx option, and no MacBook (over budget). Was: X1 Carbon / Precision / L490 from the old seed.
+
+## Step 7: the new UI is the website, admin tools stay at /admin
+- `web/index.html` now loads the new UI from `web/site/` (a copy of `ui-preview/src/`). The source of truth stays in
+  `ui-preview/`; to update, copy `ui-preview/src/.` over `web/site/` (and `ui-preview/public/photos` over `web/public/photos`).
+- The old app's page moved to `web/admin.html` (same code in `web/src/`), served at `/admin` and `/admin/...`.
+  Its public routes (`/`, `/c/:id`) now do a full page load so the new UI handles them.
+- `vite.config.ts`: builds both pages (`index.html`, `admin.html`); in dev/preview `/admin...` loads `admin.html`.
+- `netlify.toml`: `/admin` and `/admin/*` -> `/admin.html`, everything else -> `/index.html` (API redirect unchanged).
+- `tsconfig.json`: also checks `web/site`. `package.json`: adds `lucide-react` (icons of the new UI).
+- `web/public/`: sample photos (`photos/`) and the new favicon.
+- Admin Setup page says "4 demo laptops" (was 10).
+- Admin score labels (`web/src/components/ui.tsx`, the QR poster in `web/src/lib/qr.ts`) say `/5` instead of `/10`.
+- No API, schema or data shape changed in this step.

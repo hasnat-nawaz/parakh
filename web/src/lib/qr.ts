@@ -81,7 +81,7 @@ export async function makePoster(card: CardSummary | PublicCard, photoUrl: strin
     ctx.font = 'bold 64px system-ui, sans-serif';
     ctx.fillText(grade, 78, 128);
     ctx.font = '600 34px system-ui, sans-serif';
-    ctx.fillText(`${score ?? '-'}/10`, 140, 122);
+    ctx.fillText(`${score ?? '-'}/5`, 140, 122);
   }
 
   ctx.fillStyle = '#0a0a0a';

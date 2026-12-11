@@ -163,10 +163,10 @@ export function Setup() {
         </form>
       </Section>
 
-      <Section title="Demo data" subtitle='10 synthetic laptops for "Parakh (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
+      <Section title="Demo data" subtitle='4 synthetic laptops with sample photos for "Parakh (SYNTHETIC)". Marked as demo; your real cards are never touched.'>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={!!busy} onClick={() => seed(true)}>
-            {busy === 'seed' && <Spinner />} Add 10 demo laptops
+            {busy === 'seed' && <Spinner />} Add 4 demo laptops
           </button>
           <button className="btn-danger" disabled={!!busy} onClick={() => seed(false)}>
             {busy === 'unseed' && <Spinner />} Delete demo laptops
