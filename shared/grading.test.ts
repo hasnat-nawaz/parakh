@@ -35,18 +35,18 @@ describe('computeVisual', () => {
     expect(v.warnings[0]).toMatch(/nazar nahi aaya/);
   });
 
-  it('clean laptop with good battery -> A 4.7', () => {
+  it('clean laptop with good battery -> A 10', () => {
     const v = computeVisual(allSides(), 90);
     expect(v.grade).toBe('A');
-    expect(v.score).toBe(4.7);
+    expect(v.score).toBe(10);
     expect(v.reasons).toContain('Koi physical damage nazar nahi aaya');
     expect(v.missingSides).toEqual([]);
   });
 
-  it('2 light lid scratches -> A 4.5, reason text', () => {
+  it('2 light lid scratches -> A 9, reason text', () => {
     const v = computeVisual(allSides({ lid: [d('scratch'), d('scratch')] }), 90);
     expect(v.grade).toBe('A');
-    expect(v.score).toBe(4.5);
+    expect(v.score).toBe(9);
     expect(v.reasons[0]).toBe('Lid: 2 halki scratches');
   });
 
@@ -64,7 +64,7 @@ describe('computeVisual', () => {
   it('removed defects do not count', () => {
     const v = computeVisual(allSides({ lid: [d('dent', 'light', true)] }), 90);
     expect(v.grade).toBe('A');
-    expect(v.score).toBe(4.7);
+    expect(v.score).toBe(10);
   });
 
   it('pending and failed frames are counted, failed side is missing', () => {
@@ -81,12 +81,9 @@ describe('computeVisual', () => {
     expect(v.warnings.some((w) => w.includes('keyboard'))).toBe(true);
   });
 
-  it('score is out of 5, never below 1', () => {
-    expect(scoreFromPoints(0)).toBe(5);
-    expect(scoreFromPoints(80)).toBe(1);
-    expect(scoreFromPoints(5)).toBe(4.5);
-    expect(scoreFromPoints(5, 90)).toBe(4.2);
-    expect(scoreFromPoints(0, null)).toBe(5);
+  it('score never below 0', () => {
+    expect(scoreFromPoints(40)).toBe(0);
+    expect(scoreFromPoints(5)).toBe(7.5);
   });
 
   it('iou', () => {

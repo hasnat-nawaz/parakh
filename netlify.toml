@@ -28,18 +28,7 @@
   status = 200
   force = true
 
-# 2) /admin and /admin/... load the admin tools (web/admin.html).
-[[redirects]]
-  from = "/admin"
-  to = "/admin.html"
-  status = 200
-
-[[redirects]]
-  from = "/admin/*"
-  to = "/admin.html"
-  status = 200
-
-# 3) Every other path (/, /c/PK-XXXXX, /login, /shop, ...) loads the website (web/index.html).
+# 2) Every other path (/, /c/PK-XXXXX, /admin, ...) loads the React app.
 [[redirects]]
   from = "/*"
   to = "/index.html"

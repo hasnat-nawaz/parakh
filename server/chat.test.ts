@@ -93,10 +93,10 @@ describe('buyer needs are remembered and combined', () => {
     await say(u, 'hello');
     await say(u, 'I want a laptop for my university');
     const r = await say(u, 'my budget is 130k');
-    // Seed = the website's 4 sample laptops (see CHANGES.md).
-    expect(r.reply).toMatch(/Dell Latitude 7420 \(Rs 96,000\)/); // the best one near the budget
-    expect(r.reply).toMatch(/Rs 8\d,\d{3}/); // and a cheaper option
-    expect(r.reply).not.toMatch(/MacBook/); // 289k is over budget
+    expect(r.reply).toMatch(/ThinkPad X1 Carbon Gen 7 \(Rs 115,000\)/); // the best one near the budget
+    expect(r.reply).toMatch(/Rs 6\d,\d{3}/); // and a cheaper option
+    expect(r.reply).not.toMatch(/Precision 5530/); // 145k is over budget
+    expect(r.reply).not.toMatch(/L490/); // weak i3, not good for university
     await call('DELETE', '/api/admin/seed', undefined, admin);
   });
 });
@@ -111,10 +111,9 @@ describe('a real conversation (the one from the screenshot)', () => {
   });
 
   it('works step by step', async () => {
-    // Seed = the website's 4 sample laptops (see CHANGES.md): Dell Latitude 7420 and Lenovo ThinkPad T14 play the 7490 / T480 roles.
-    const t7490 = ids['Dell Latitude 7420'];
-    const tT480 = ids['Lenovo ThinkPad T14'];
-    const tL490 = tT480;
+    const t7490 = ids['Dell Latitude 7490'];
+    const tT480 = ids['Lenovo ThinkPad T480'];
+    const tL490 = ids['Lenovo ThinkPad L490'];
 
     // 1. Hello -> fixed English welcome, asks what type of laptop.
     let r = await say(u, 'hello');
@@ -125,7 +124,7 @@ describe('a real conversation (the one from the screenshot)', () => {
     expect(r.reply).toMatch(/Options for you|We have/);
 
     // 3. "7490 ka link bhej dain" -> real link to the Dell 7490. Still English (only 1 Roman Urdu msg).
-    r = await say(u, '7420 ka link bhej dain');
+    r = await say(u, '7490 ka link bhej dain');
     expect(r.reply).toContain(`${BASE}/c/${t7490}`);
     expect(r.activeCardId).toBe(t7490);
     expect(r.reply).not.toMatch(/fakeshop\.pk/);
@@ -139,7 +138,7 @@ describe('a real conversation (the one from the screenshot)', () => {
     expect(r.reply.includes(`${BASE}/c/${tT480}`) || r.reply.includes(`${BASE}/c/${tL490}`)).toBe(true);
 
     // 6. Pictures of the T480 -> its card link.
-    r = await say(u, 'can I see pictures of the T14?');
+    r = await say(u, 'can I see pictures of the T480?');
     expect(r.reply).toContain(`${BASE}/c/${tT480}`);
     expect(r.activeCardId).toBe(tT480);
 
@@ -153,7 +152,7 @@ describe('a real conversation (the one from the screenshot)', () => {
     expect(r.reply).toBe('Aap ki query staff tak pohncha di gayi hai. Koi jald aap se rabta karega.');
     expect(r.handoff?.reason).toBe('wants_owner');
     expect(r.handoff?.cardId).toBe(tT480);
-    expect(r.handoff?.summary).toMatch(/Asked to talk to the owner\/staff\. Interested in: Lenovo ThinkPad T14/);
+    expect(r.handoff?.summary).toMatch(/Asked to talk to the owner\/staff\. Interested in: Lenovo ThinkPad T480/);
 
     // 9. Asking again within 30 min: same reply, but the owner is NOT messaged twice.
     r = await say(u, 'please let me talk to the owner');

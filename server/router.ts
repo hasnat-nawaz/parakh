@@ -41,7 +41,7 @@ import { generateListing } from './listing';
 import { runMockVision } from './mock';
 import { findLaptopOutline } from './outline';
 import { deleteDemo, seedDemo } from './seed';
-import { deleteObjects, frameKey, isStaticKey, mockObjects, presignPut, retriggerAnalysis } from './storage';
+import { deleteObjects, frameKey, mockObjects, presignPut, retriggerAnalysis } from './storage';
 import { siteUrl, toAdmin, toPublic, toSummary } from './views';
 
 // ------------------------------------------------------------------ auth
@@ -252,7 +252,6 @@ async function handleRetryFrame(req: Request, id: string, frameId: string) {
   const store = db();
   const frame = await store.getFrame(id, frameId);
   if (!frame || !frame.s3Key) throw new HttpError(404, 'Photo not found', 'not_found');
-  if (isStaticKey(frame.s3Key)) throw new HttpError(400, 'This is a sample photo. The AI check cannot run on it again.', 'sample_photo');
   const t = now();
   const updated: Frame = { ...frame, status: 'pending', error: null, updatedAt: t };
   await store.putFrame(updated);

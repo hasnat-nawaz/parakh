@@ -1,29 +1,28 @@
-// Synthetic demo shop: "Parakh (SYNTHETIC)" with the website's 4 sample laptops.
+// Synthetic demo shop: "Parakh (SYNTHETIC)" with 10 sample laptops.
 // All values are made up. Cards are marked demo=true so they can be removed with one click.
-// Each card has ONE square sample photo that ships with the website (public/photos/), stored on the
-// keyboard frame as s3Key "static/photos/<file>.jpg" (see storage.ts). The other 5 frames have no image.
-// Defect boxes are drawn on that photo (0-1000 scale), on the real marks in it.
+// Seed photos have no image file: the website shows a "sample" placeholder for them.
 import { newCardId } from '../shared/ids';
 import type { Card, Defect, Device, Frame, Step } from '../shared/types';
 import { cfg } from './config';
 import { db } from './db';
-import { STATIC_PREFIX } from './storage';
 
 interface Spec {
   make: string; model: string; cpu: string; cores: number; threads: number; ramGb: number; ramType: string;
-  ssdGb: number; screen: number; res: string; hz: number; touch: boolean; battery: number; gpu: string; os: string; price: number;
-  warranty: string; photo: string;
-  /** Defects on the photo: [type, severity, where, box on the 0-1000 square photo]. */
-  defects: [Defect['type'], Defect['severity'], string, Defect['box']][];
+  ssdGb: number; screen: number; res: string; touch: boolean; battery: number; gpu: string; price: number;
+  warranty: string; defects: Partial<Record<Step, [Defect['type'], Defect['severity'], string][]>>;
 }
 
-const PHOTO_STEP: Step = 'keyboard';
-
 const SPECS: Spec[] = [
-  { make: 'Dell', model: 'Latitude 7420', cpu: 'Intel Core i5-1145G7 (11th Gen)', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 256, screen: 14, res: '1920x1080', hz: 60, touch: false, battery: 82, gpu: 'Intel Iris Xe Graphics', os: 'Windows 11 Pro', price: 96000, warranty: '7 days checking warranty', photo: 'd_k4p1.jpg', defects: [['worn_keys', 'light', 'Q, W, E keys', [295, 455, 410, 530]]] },
-  { make: 'Apple', model: 'MacBook Pro 14', cpu: 'Apple M1 Pro', cores: 8, threads: 8, ramGb: 16, ramType: 'LPDDR5', ssdGb: 512, screen: 14.2, res: '3024x1964', hz: 120, touch: false, battery: 92, gpu: 'Apple M1 Pro 14-core GPU', os: 'macOS Sonoma', price: 289000, warranty: '1 month warranty', photo: 'laptop-silver.jpg', defects: [] },
-  { make: 'Lenovo', model: 'ThinkPad T14', cpu: 'Intel Core i5-10310U (10th Gen)', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 512, screen: 14, res: '1920x1080', hz: 60, touch: false, battery: 85, gpu: 'Intel UHD Graphics', os: 'Windows 11 Pro', price: 89000, warranty: '15 days warranty', photo: 'd_t14g.jpg', defects: [] },
-  { make: 'HP', model: 'EliteBook 840 G8', cpu: 'Intel Core i5-1135G7 (11th Gen)', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 512, screen: 14, res: '1920x1080', hz: 60, touch: false, battery: 78, gpu: 'Intel Iris Xe Graphics', os: 'Windows 11 Pro', price: 84000, warranty: '7 days checking warranty', photo: 'd_e840.jpg', defects: [['scratch', 'light', 'palm rest, right', [645, 688, 785, 738]]] },
+  { make: 'Dell', model: 'Latitude 7490', cpu: 'Intel Core i7-8650U', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 256, screen: 14, res: '1920x1080', touch: false, battery: 86, gpu: 'Intel UHD Graphics 620', price: 78000, warranty: '7 din checking warranty', defects: { lid: [['scratch', 'light', 'near the logo']] } },
+  { make: 'HP', model: 'EliteBook 840 G6', cpu: 'Intel Core i5-8365U', cores: 4, threads: 8, ramGb: 8, ramType: 'DDR4', ssdGb: 256, screen: 14, res: '1920x1080', touch: false, battery: 91, gpu: 'Intel UHD Graphics 620', price: 62000, warranty: '7 din checking warranty', defects: {} },
+  { make: 'Lenovo', model: 'ThinkPad T480', cpu: 'Intel Core i5-8350U', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 512, screen: 14, res: '1920x1080', touch: true, battery: 74, gpu: 'Intel UHD Graphics 620', price: 69000, warranty: '15 din warranty', defects: { keyboard: [['worn_keys', 'medium', 'A, S, D keys']], bottom: [['scratch', 'medium', 'centre']] } },
+  { make: 'Lenovo', model: 'ThinkPad X1 Carbon Gen 7', cpu: 'Intel Core i7-8665U', cores: 4, threads: 8, ramGb: 16, ramType: 'LPDDR3', ssdGb: 512, screen: 14, res: '2560x1440', touch: false, battery: 82, gpu: 'Intel UHD Graphics 620', price: 115000, warranty: '1 mahina warranty', defects: { lid: [['scratch', 'light', 'top edge'], ['scratch', 'light', 'right side']] } },
+  { make: 'Dell', model: 'Latitude 5420', cpu: 'Intel Core i5-1145G7 (11th Gen)', cores: 4, threads: 8, ramGb: 16, ramType: 'DDR4', ssdGb: 256, screen: 14, res: '1920x1080', touch: false, battery: 95, gpu: 'Intel Iris Xe Graphics', price: 98000, warranty: '1 mahina warranty', defects: {} },
+  { make: 'HP', model: 'ProBook 450 G7', cpu: 'Intel Core i5-10210U', cores: 4, threads: 8, ramGb: 8, ramType: 'DDR4', ssdGb: 256, screen: 15.6, res: '1920x1080', touch: false, battery: 68, gpu: 'Intel UHD Graphics', price: 64000, warranty: '7 din checking warranty', defects: { bottom: [['dent', 'medium', 'front-left corner']] } },
+  { make: 'Dell', model: 'Precision 5530', cpu: 'Intel Core i7-8850H', cores: 6, threads: 12, ramGb: 32, ramType: 'DDR4', ssdGb: 512, screen: 15.6, res: '3840x2160', touch: true, battery: 79, gpu: 'Intel UHD Graphics 630 + NVIDIA Quadro P1000', price: 145000, warranty: '15 din warranty', defects: { screen: [['scratch', 'light', 'lower middle']], lid: [['chip', 'light', 'corner']] } },
+  { make: 'Lenovo', model: 'ThinkPad L490', cpu: 'Intel Core i3-8145U', cores: 2, threads: 4, ramGb: 8, ramType: 'DDR4', ssdGb: 128, screen: 14, res: '1366x768', touch: false, battery: 60, gpu: 'Intel UHD Graphics 620', price: 39000, warranty: '3 din checking warranty', defects: { lid: [['deep_scratch', 'heavy', 'across the lid']], screen: [['crack', 'medium', 'top-left corner']] } },
+  { make: 'Microsoft', model: 'Surface Laptop 3', cpu: 'Intel Core i5-1035G7 (10th Gen)', cores: 4, threads: 8, ramGb: 8, ramType: 'LPDDR4', ssdGb: 256, screen: 13.5, res: '2256x1504', touch: true, battery: 88, gpu: 'Intel Iris Plus Graphics', price: 89000, warranty: '7 din checking warranty', defects: {} },
+  { make: 'HP', model: 'ZBook 15 G5', cpu: 'Intel Core i7-8750H', cores: 6, threads: 12, ramGb: 16, ramType: 'DDR4', ssdGb: 512, screen: 15.6, res: '1920x1080', touch: false, battery: 83, gpu: 'Intel UHD Graphics 630 + NVIDIA Quadro P1000', price: 112000, warranty: '15 din warranty', defects: { left: [['chip', 'light', 'near USB port']] } },
 ];
 
 const STEPS: Step[] = ['lid', 'screen', 'keyboard', 'bottom', 'left', 'right'];
@@ -32,8 +31,8 @@ function device(s: Spec, i: number): Device {
   return {
     type: 'laptop', make: s.make, model: s.model, serialLast4: `S${String(100 + i).slice(-3)}`,
     cpu: s.cpu, cores: s.cores, threads: s.threads, ramGb: s.ramGb, ramType: s.ramType, ramSpeedMTs: 2666, ramModules: 2,
-    gpu: s.gpu, os: s.os, windowsLicensed: s.os.startsWith('Windows') ? true : null,
-    screen: { sizeInches: s.screen, resolution: s.res, refreshHz: s.hz, touch: s.touch },
+    gpu: s.gpu, os: 'Windows 11 Pro', windowsLicensed: true,
+    screen: { sizeInches: s.screen, resolution: s.res, refreshHz: 60, touch: s.touch },
     battery: { healthPct: s.battery, designMWh: 60000, fullMWh: Math.round(600 * s.battery), cycles: 150 + i * 37, note: null },
     disks: [{ type: 'SSD', sizeGb: s.ssdGb, bus: 'NVMe', model: 'Sample NVMe SSD', health: 'Healthy', wearPct: 3 + i, powerOnHours: 2000 + i * 410 }],
     hardware: { camera: true, wifi: true, bluetooth: true, audio: true, tpm: true },
@@ -66,13 +65,11 @@ export async function seedDemo(): Promise<string[]> {
     }
     if (!card) continue;
     for (const step of STEPS) {
-      const onPhoto = step === PHOTO_STEP;
-      const defects: Defect[] = (onPhoto ? s.defects : []).map(([type, severity, where, box], j) => ({
-        id: `d${j + 1}`, type, severity, where, box, confidence: 0.8, source: 'ai', removed: false,
+      const defects: Defect[] = (s.defects[step] ?? []).map(([type, severity, where], j) => ({
+        id: `d${j + 1}`, type, severity, where, box: [200 + j * 150, 250 + j * 120, 420 + j * 150, 360 + j * 120], confidence: 0.8, source: 'ai', removed: false,
       }));
       const frame: Frame = {
-        cardId: card.id, frameId: `f_seed${step}`, s3Key: onPhoto ? `${STATIC_PREFIX}photos/${s.photo}` : null, step, side: step,
-        width: onPhoto ? 1000 : null, height: onPhoto ? 1000 : null,
+        cardId: card.id, frameId: `f_seed${step}`, s3Key: null, step, side: step, width: 1280, height: 720,
         status: 'done', error: null, note: defects.length ? `${defects.length} issue(s) found (sample)` : 'Looks clean (sample)',
         defects, createdAt: created, updatedAt: created, analyzedAt: created,
       };

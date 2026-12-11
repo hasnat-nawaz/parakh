@@ -142,9 +142,9 @@ describe('full flow (mock mode)', () => {
 
   it('seed + delete demo', async () => {
     const s = await call('POST', '/api/admin/seed', {}, admin);
-    expect(s.body.created).toHaveLength(4);
+    expect(s.body.created).toHaveLength(10);
     const d = await call('DELETE', '/api/admin/seed', undefined, admin);
-    expect(d.body.deleted).toBe(4);
+    expect(d.body.deleted).toBe(10);
   });
 
   it('delete card', async () => {

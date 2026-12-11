@@ -2,21 +2,16 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import './index.css';
-import { AdminLayout } from './components/Layout';
+import { AdminLayout, PublicLayout } from './components/Layout';
 import { getAuth } from './lib/api';
+import { Catalog } from './pages/Catalog';
+import { CardPage } from './pages/CardPage';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/admin/Login';
 import { Dashboard } from './pages/admin/Dashboard';
 import { CardEditor } from './pages/admin/CardEditor';
 import { ShareKit } from './pages/admin/ShareKit';
 import { Setup } from './pages/admin/Setup';
-
-/** Full page load, so the main website (web/index.html) handles every path outside /admin. */
-function LeaveAdmin() {
-  const loc = useLocation();
-  React.useEffect(() => window.location.replace(loc.pathname.startsWith('/admin') ? '/admin' : loc.pathname + loc.search + loc.hash), [loc]);
-  return null;
-}
 
 function RequireAdmin({ children }: { children: React.ReactNode }) {
   const loc = useLocation();
@@ -28,8 +23,11 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
       <Routes>
-        {/* Public pages (/, /c/:id, ...) are the main website now (web/site). Leave the admin app for them. */}
-        <Route path="*" element={<LeaveAdmin />} />
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Catalog />} />
+          <Route path="/c/:id" element={<CardPage />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
         <Route path="/admin/login" element={<Login />} />
         <Route
           path="/admin"

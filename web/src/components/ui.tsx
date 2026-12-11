@@ -40,14 +40,14 @@ export function GradeBadge({ grade, score, size = 'md' }: { grade: Grade | null;
     return (
       <div className={`inline-flex items-baseline gap-2 rounded-2xl px-4 py-2 ${GRADE_STYLE[grade]}`}>
         <span className="text-4xl font-bold leading-none">{grade}</span>
-        <span className="text-base font-semibold opacity-90">{score ?? '–'}/5</span>
+        <span className="text-base font-semibold opacity-90">{score ?? '–'}/10</span>
       </div>
     );
   }
   return (
     <span className={`inline-flex items-baseline gap-1 rounded-lg px-2 py-0.5 font-semibold ${GRADE_STYLE[grade]} ${size === 'sm' ? 'text-xs' : 'text-sm'}`}>
       {grade}
-      <span className="font-medium opacity-90">{score ?? '–'}/5</span>
+      <span className="font-medium opacity-90">{score ?? '–'}/10</span>
     </span>
   );
 }
