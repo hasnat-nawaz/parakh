@@ -1,4 +1,4 @@
-// Find the laptop's outline in a photo, so the browser can paint the background white
+// Find the laptop's outline in a photo, so the browser can blur the background
 // before the photo AI looks at it (tables, cables and clutter confuse the damage check).
 // The browser sends a small copy of the photo; we answer with polygon points in its pixels.
 // If anything goes wrong we return null and the photo is simply uploaded as it is.
@@ -35,7 +35,8 @@ function prompt(w: number, h: number) {
 Trace the OUTER edge of the whole laptop as a polygon of 4 to 16 points, clockwise, in pixel coordinates (0,0 = top-left, ${w},${h} = bottom-right).
 - Include every part of the laptop: lid, screen, keyboard base, hinges, corners, ports on the sides. If it is open, include both the screen and the base.
 - Do NOT include the table, cables, chargers, hands, boxes or anything else.
-- Put the points exactly on the laptop's corners and edges. A closed laptop seen from above is usually 4 corners; use more points for rounded corners or an open laptop.
+- Follow the REAL edges tightly. The laptop is usually tilted or seen at an angle, so its corners are NOT the corners of a straight box: put each point exactly where you see a corner of the laptop. Use more points for rounded corners or an open laptop.
+- Do not just give a rectangle around the laptop.
 - If you are unsure where an edge is, put the point slightly OUTSIDE the laptop, never inside it.
 Answer with the laptop_outline tool. If there is no laptop, found = false.`;
 }

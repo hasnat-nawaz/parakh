@@ -38,11 +38,20 @@ export interface Chat {
   romanStreak?: number;
   /** Laptops the bot has shown this buyer (newest first), so "the lenovo" can be understood. */
   shownIds?: string[];
+  /** What the buyer told us they need (kept for the whole chat): budget, use, brand. */
+  prefs?: BuyerPrefs;
 }
 
 export interface CardBundle {
   card: Card;
   frames: Frame[];
+}
+
+export interface BuyerPrefs {
+  budgetPkr?: number | null;
+  uses?: string[];
+  brand?: string | null;
+  minRamGb?: number | null;
 }
 
 export interface Store {

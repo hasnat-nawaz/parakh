@@ -21,12 +21,12 @@ import { formatPkr } from '../shared/format';
 import { CARD_ID_IN_TEXT_RE } from '../shared/types';
 import { converse, toWhatsappText } from './ai';
 import {
-  cardLine, catalogLine, isGreetingOnly, LANG_NAME, mediaReply, nextLang, refersToCurrent, resolveLaptops, staffReply,
-  wantsLink, wantsOwner, welcomeReply, type Lang,
+  cardLine, catalogLine, isGreetingOnly, LANG_NAME, mediaReply, mergePrefs, nextLang, prefsLine, refersToCurrent, resolveLaptops,
+  optionsReply, staffReply, wantsLink, wantsOptions, wantsOwner, welcomeReply, type Lang,
 } from './chatRules';
 import { cfg } from './config';
 import { db, type CardBundle, type Chat, type ChatMessage } from './db';
-import { searchInventory } from './search';
+import { searchInventory, type SearchResult } from './search';
 import { factSheet } from './views';
 
 export const KEEP_MESSAGES = 10;
@@ -137,6 +137,10 @@ export function buildSystemPrompt(opts: {
   extraLaptops: ReturnType<typeof factSheet>[];
   shownLines: string[];
   linkHint: string | null;
+  /** Everything the buyer said they need, e.g. "budget up to Rs 130,000; use: university / studies". */
+  needs: string;
+  /** Search already done for those needs (so the AI can answer in one step). */
+  found: SearchResult | null;
   summary: string;
   totalListed: number;
   siteBase: string;
@@ -150,18 +154,24 @@ export function buildSystemPrompt(opts: {
   const extra = opts.extraLaptops.length ? `\n\nOTHER LAPTOPS THE BUYER MENTIONED (card data):\n${opts.extraLaptops.map((x) => JSON.stringify(x)).join('\n')}` : '';
   const shown = opts.shownLines.length ? `\n\nLAPTOPS YOU ALREADY SHOWED THIS BUYER (newest first). "The lenovo", "the first one", "that one" etc. refer to these:\n${opts.shownLines.join('\n')}` : '';
   const hint = opts.linkHint ? `\n\nTHIS MESSAGE: ${opts.linkHint}` : '';
+  const needs = opts.needs ? `\n\nWHAT THE BUYER NEEDS (everything they said so far, use ALL of it together): ${opts.needs}` : '';
+  const found = opts.found
+    ? opts.found.results.length
+      ? `\n\nLAPTOPS IN STOCK THAT FIT THESE NEEDS (already searched for you, most expensive first):\n${opts.found.results.map((r) => `- ${r.id} | ${r.title} | ${r.cpu ?? '?'} | ${r.ram ?? '?'} RAM | ${r.storage ?? '?'} | grade ${r.grade ?? '?'} | ${r.pricePkr ? formatPkr(r.pricePkr) : 'price not set'} | link: ${r.link}`).join('\n')}`
+      : `\n\nSEARCH FOR THESE NEEDS FOUND NOTHING EXACT. Closest in stock:\n${(opts.found.alternatives ?? []).map((r) => `- ${r.id} | ${r.title} | ${r.pricePkr ? formatPkr(r.pricePkr) : 'price not set'} | link: ${r.link}`).join('\n')}\n${opts.found.note ?? ''}`
+    : '';
 
   return `You are a friendly, helpful salesperson at ${shop}, a used-laptop shop in Pakistan, chatting with a buyer on WhatsApp. ${opts.totalListed} laptop(s) are in stock.
 
 WRITE THIS REPLY IN: ${LANG_NAME[opts.lang]}. Use this language even if earlier messages in the chat were in another language.
 
-${activeBlock}${extra}${shown}${hint}
+${activeBlock}${extra}${shown}${needs}${found}${hint}
 
 Conversation summary so far: ${opts.summary || 'none (new conversation)'}
 
 HOW TO SELL
 1. If you don't know yet what they need, ask what type of laptop they are looking for (use, budget). One question at a time.
-2. When they say what they want, call search_inventory and give 2-3 options: name, 1-2 key specs, price. Then ask which one they like. Mention only laptops the tools return.
+2. When they say what they want, give 2-3 options that fit ALL their needs together (budget AND use AND brand). Cover the price range: one near the top of their budget (usually the best laptop) and a cheaper one, each with 1-2 key specs and the price. Then ask which one they like. Use the laptops listed above if there are any; otherwise call search_inventory with every need filled in. Mention only laptops from the data or the tools.
 3. When they ask about a laptop, answer from its card data (above, or call get_laptop). Give the 2-3 facts that answer the question, not the whole card.
 4. If the exact model they asked for is not in stock, say clearly that you don't have it right now, then ASK if they'd like a similar one (name ONE) or something else in the same price range. Don't list everything.
 
@@ -287,8 +297,10 @@ async function runTool(name: string, input: Record<string, unknown>, ctx: ToolCt
       bundles,
       {
         query: typeof input.query === 'string' ? input.query : '',
-        maxPricePkr: typeof input.max_price_pkr === 'number' ? input.max_price_pkr : null,
-        minRamGb: typeof input.min_ram_gb === 'number' ? input.min_ram_gb : null,
+        // Anything the AI leaves out comes from what the buyer said earlier in the chat.
+        maxPricePkr: typeof input.max_price_pkr === 'number' ? input.max_price_pkr : (chat.prefs?.budgetPkr ?? null),
+        minRamGb: typeof input.min_ram_gb === 'number' ? input.min_ram_gb : (chat.prefs?.minRamGb ?? null),
+        uses: chat.prefs?.uses ?? [],
         limit: 4,
       },
       base,
@@ -345,6 +357,9 @@ export async function handleChat({ from, text, base, media }: ChatInput): Promis
   // 1) Language for this reply (English unless 2 Roman Urdu messages in a row).
   if (typed) Object.assign(chat, nextLang(chat, typed));
   const lang: Lang = chat.lang ?? 'en';
+  // Remember budget / use / brand / RAM for the whole chat.
+  const merged = typed ? mergePrefs(chat.prefs, typed) : { prefs: chat.prefs, changed: false };
+  chat.prefs = merged.prefs;
 
   // Save memory and return. `summaryPromise` only exists when the AI ran.
   const finish = async (reply: string, handoff: Handoff | null, summaryPromise?: Promise<string | null>): Promise<ChatOutput> => {
@@ -436,6 +451,15 @@ export async function handleChat({ from, text, base, media }: ChatInput): Promis
     .filter((b): b is CardBundle => !!b)
     .map((b) => oneLine(b, base));
 
+  // Buyer asked for options (or told us a new need): search now with ALL needs, so the AI can
+  // answer in one step and never searches with just one of them.
+  const p = chat.prefs;
+  const hasNeeds = !!(p && (p.budgetPkr || p.uses?.length || p.brand || p.minRamGb));
+  let found: SearchResult | null = null;
+  if (hasNeeds && !linkMode && (merged.changed || (wantsOptions(typed) && resolved.length === 0))) {
+    found = searchInventory(listed, { query: p?.brand ?? '', maxPricePkr: p?.budgetPkr ?? null, minRamGb: p?.minRamGb ?? null, uses: p?.uses ?? [], limit: 4 }, base);
+  }
+
   const system = buildSystemPrompt({
     shopName: cfg().shopName,
     lang,
@@ -444,6 +468,8 @@ export async function handleChat({ from, text, base, media }: ChatInput): Promis
     extraLaptops,
     shownLines,
     linkHint,
+    needs: prefsLine(chat.prefs),
+    found,
     summary: chat.summary,
     totalListed: listed.length,
     siteBase: base,
@@ -498,6 +524,7 @@ export async function handleChat({ from, text, base, media }: ChatInput): Promis
     if (add.length) reply = [reply, ...add].filter(Boolean).join('\n\n');
     pushShown(chat, targetBundles.map((b) => b.card.id));
   }
+  if (!reply && found?.results.length) reply = optionsReply(lang, found.results.slice(0, 3)); // AI too slow / failed
   if (!reply) reply = FALLBACK_REPLY;
   // Laptops named in the reply count as "shown" too.
   const named = [...reply.matchAll(new RegExp(CARD_ID_IN_TEXT_RE.source, 'gi'))].map((m) => m[0].toUpperCase());

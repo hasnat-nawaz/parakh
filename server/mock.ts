@@ -18,7 +18,12 @@ export async function mockConverse(args: ConverseArgs): Promise<ConverseResult> 
     const toolRes = last?.content?.find((b) => 'toolResult' in b && b.toolResult) as { toolResult?: { content?: { json?: unknown }[] } } | undefined;
     const q = last?.content?.map((b) => ('text' in b ? b.text : '')).join(' ') ?? '';
     const m = args.system.match(/"title":"([^"]+)"/);
-    if (toolRes) {
+    const pre = args.system.match(/LAPTOPS IN STOCK THAT FIT THESE NEEDS[^\n]*\n((?:- .*\n?)+)/);
+    if (pre && !toolRes) {
+      // The website already searched with all the buyer's needs: list those options.
+      const opts = pre[1].trim().split('\n').map((l) => l.split(' | ')).map((c) => `${c[1]} (${c[6]})`);
+      text = `(MOCK) Options for you: ${opts.join(', ')}. Which one do you like?`;
+    } else if (toolRes) {
       // Second round: turn search results into a short options message.
       const data = toolRes.toolResult?.content?.[0]?.json as { results?: { title: string; pricePkr: number }[]; alternatives?: { title: string }[] } | undefined;
       const list = data?.results ?? [];

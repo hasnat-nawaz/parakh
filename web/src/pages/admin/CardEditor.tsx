@@ -25,14 +25,8 @@ export function CardEditor() {
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ price: '', warranty: '', notes: '', listingText: '' });
   const formLoaded = useRef(false);
-  // White background before the AI check (remembered on this device).
-  const [cleanBg, setCleanBg] = useState(() => {
-    try {
-      return localStorage.getItem('parakh_clean_bg') !== '0';
-    } catch {
-      return true;
-    }
-  });
+  // Background blur (web/src/lib/image.ts) is switched off and hidden. Set to true to use it again.
+  const cleanBg = false;
   // S3 gives a new signed photo URL on every load. Keep the first one (valid 1 hour) so the
   // 3-second polling doesn't re-download every photo.
   const urlCache = useRef(new Map<string, { url: string; at: number }>());
@@ -119,7 +113,7 @@ export function CardEditor() {
       setSelected(newFrameId);
       toast(
         cleanBg && !prepared.cleaned
-          ? `${STEP_INFO[step].short}: could not find the laptop edges, so the photo was uploaded as it is. AI check started.`
+          ? `${STEP_INFO[step].short}: could not find the laptop, so the photo was uploaded without blur. AI check started.`
           : `${STEP_INFO[step].short}: photo uploaded. AI check started.`,
       );
     } catch (err) {
@@ -274,21 +268,6 @@ export function CardEditor() {
             subtitle="Har side ki ek photo ya chhota clip. Clip se app sabse saaf frame khud chun legi."
             right={<div className="h-2 w-24 overflow-hidden rounded-full bg-zinc-100"><div className="h-full bg-zinc-900" style={{ width: `${(photoCount / 6) * 100}%` }} /></div>}
           >
-            <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm text-zinc-600">
-              <input
-                type="checkbox"
-                checked={cleanBg}
-                onChange={(e) => {
-                  setCleanBg(e.target.checked);
-                  try {
-                    localStorage.setItem('parakh_clean_bg', e.target.checked ? '1' : '0');
-                  } catch {
-                    /* ignore */
-                  }
-                }}
-              />
-              White background before the AI check (recommended: the AI only looks at the laptop)
-            </label>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
               {STEPS.map((step) => {
                 const f = framesByStep(step)[0];
