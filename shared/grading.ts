@@ -9,7 +9,8 @@
 //   | broken_hinge                                     |      |        |
 // Grade: A = 0-3 points and no crack; B = 4-10 (or any body crack); C = >10 or any screen crack.
 // Battery health < 80% drops the grade one step and adds a reason.
-// Score out of 10 = max(0, 10 - points * 0.5), rounded to 0.5.
+// Score out of 5 = 5 - points * 0.1 - (100 - battery health %) * 0.03, kept between 1 and 5, rounded to 0.1.
+// (Changed from out of 10 to match the website. See CHANGES.md.)
 
 import { STEPS, STEP_INFO, type Defect, type DefectType, type Frame, type Grade, type Severity, type Step, type Visual } from './types';
 
@@ -63,8 +64,10 @@ export function describeDefects(defects: Pick<Defect, 'type' | 'severity' | 'rem
     .join(', ');
 }
 
-export function scoreFromPoints(points: number): number {
-  return Math.max(0, Math.round((10 - points * 0.5) * 2) / 2);
+export function scoreFromPoints(points: number, batteryHealthPct?: number | null): number {
+  const batteryWear = typeof batteryHealthPct === 'number' ? Math.max(0, 100 - batteryHealthPct) : 0;
+  const raw = 5 - points * 0.1 - batteryWear * 0.03;
+  return Math.max(1, Math.min(5, Math.round(raw * 10) / 10));
 }
 
 export function missingSideMessage(step: Step): string {
@@ -126,7 +129,7 @@ export function computeVisual(frames: Frame[], batteryHealthPct: number | null |
   let score: number | null = null;
   if (done.length) {
     grade = screenCrack || points > 10 ? 'C' : points >= 4 || anyCrack ? 'B' : 'A';
-    score = scoreFromPoints(points);
+    score = scoreFromPoints(points, batteryHealthPct);
     if (!defectCount) reasons.push('Koi physical damage nazar nahi aaya');
     if (typeof batteryHealthPct === 'number' && batteryHealthPct < 80) {
       grade = DROP[grade];
