@@ -31,27 +31,27 @@ export function ShareKit() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">QR codes & links</h1>
-      <p className="mt-1 text-sm text-zinc-500">
+      <h1 className="wd text-[2.75rem]">QR codes & links</h1>
+      <p className="mt-1 text-sm text-muted">
         Sirf admin ke liye. Har laptop ke 2 QR: <b>Card QR</b> (website) aur <b>WhatsApp QR</b> (chat, sawal pehle se likha hua). Instagram post bhi download karein.
       </p>
 
       <div className="mt-5 space-y-3">
-        {published.length === 0 && <div className="panel p-8 text-center text-sm text-zinc-500">Abhi koi card published nahi. Pehle card publish karein.</div>}
+        {published.length === 0 && <div className="panel p-8 text-center text-sm text-muted">Abhi koi card published nahi. Pehle card publish karein.</div>}
         {published.map((c) => (
           <div key={c.id} className="panel overflow-hidden">
-            <button className="flex w-full items-center gap-3 p-4 text-left hover:bg-zinc-50" onClick={() => setOpen(open === c.id ? null : c.id)}>
+            <button className="flex w-full items-center gap-3 p-4 text-left hover:bg-ink/[.03]" onClick={() => setOpen(open === c.id ? null : c.id)}>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{c.title}</div>
-                <div className="text-xs text-zinc-500">
+                <div className="text-xs text-muted">
                   <span className="font-mono">{c.id}</span> · {formatPkr(c.pricePkr)}
                 </div>
               </div>
               <GradeBadge grade={c.grade} score={c.score} size="sm" />
-              <span className="text-zinc-400">{open === c.id ? '▾' : '▸'}</span>
+              <span className="text-faint">{open === c.id ? '▾' : '▸'}</span>
             </button>
             {open === c.id && (
-              <div className="border-t border-zinc-100 p-4">
+              <div className="border-t border-ink/10 p-4">
                 <QrBlock card={c} photoUrl={c.thumbUrl} />
               </div>
             )}
@@ -61,12 +61,12 @@ export function ShareKit() {
 
       {others.length > 0 && (
         <div className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold text-zinc-500">Not published yet (QR would show "not available")</h2>
-          <div className="panel divide-y divide-zinc-100">
+          <h2 className="mb-2 text-sm font-semibold text-muted">Not published yet (QR would show "not available")</h2>
+          <div className="panel divide-y divide-ink/8">
             {others.map((c) => (
-              <Link key={c.id} to={`/admin/cards/${c.id}`} className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-zinc-50">
+              <Link key={c.id} to={`/admin/cards/${c.id}`} className="flex items-center justify-between gap-3 p-3 text-sm hover:bg-ink/[.03]">
                 <span className="truncate">
-                  {c.title} <span className="font-mono text-xs text-zinc-400">{c.id}</span>
+                  {c.title} <span className="font-mono text-xs text-faint">{c.id}</span>
                 </span>
                 <StatusChip status={c.status} />
               </Link>

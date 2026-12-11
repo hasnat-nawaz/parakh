@@ -95,6 +95,19 @@ describe('full flow (mock mode)', () => {
     expect(f.defects.some((x: { source: string }) => x.source === 'manual')).toBe(true);
   });
 
+  it('publish is blocked until all 6 photos are uploaded', async () => {
+    const blocked = await call('POST', `/api/cards/${cardId}/publish`, { pricePkr: 145000 }, admin);
+    expect(blocked.status).toBe(400);
+    expect(blocked.body.error).toMatch(/Missing: Screen, Keyboard, Bottom, Left side, Right side/);
+    const steps = ['screen', 'keyboard', 'bottom', 'left', 'right'];
+    const r = await call('POST', `/api/cards/${cardId}/upload-urls`, { files: steps.map((step) => ({ step, contentType: 'image/jpeg', width: 1280, height: 720 })) }, admin);
+    expect(r.status).toBe(200);
+    for (const u of r.body.uploads) {
+      const put = await handle(new Request(`http://localhost${u.uploadUrl}`, { method: 'PUT', body: new Uint8Array([255, 216, 255]) }));
+      expect(put.status).toBe(200);
+    }
+  });
+
   it('publish needs a price; then public can see it without serial or notes', async () => {
     expect((await call('POST', `/api/cards/${cardId}/publish`, { pricePkr: 0 }, admin)).status).toBe(400);
     const p = await call('POST', `/api/cards/${cardId}/publish`, { pricePkr: 145000, warrantyTerms: '7 din', notes: 'secret note' }, admin);

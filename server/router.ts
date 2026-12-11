@@ -30,7 +30,8 @@ import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { newCardId, newDefectId, newFrameId } from '../shared/ids';
 import { normalizeProbe, probeLooksValid } from '../shared/normalize';
 import { chatSchema, loginSchema, outlineSchema, patchCardSchema, publishSchema, testChatSchema, uploadUrlsSchema } from '../shared/schema';
-import { CARD_ID_RE, type Card, type Frame } from '../shared/types';
+import { sidesWithoutPhoto } from '../shared/grading';
+import { CARD_ID_RE, STEP_INFO, type Card, type Frame } from '../shared/types';
 import { converse } from './ai';
 import { getS3 } from './aws';
 import { clearInventoryCache, FALLBACK_REPLY, handleChat } from './chat';
@@ -205,6 +206,11 @@ async function handlePublish(req: Request, id: string) {
   requireAdmin(req);
   const body = publishSchema.parse(await readJson(req));
   const b = await mustBundle(id);
+  const missing = sidesWithoutPhoto(b.frames);
+  if (missing.length) {
+    const names = missing.map((s) => STEP_INFO[s].short).join(', ');
+    throw new HttpError(400, `Upload all 6 photos before publishing. Missing: ${names}.`, 'photos_missing');
+  }
   const t = now();
   await db().updateCard(id, {
     status: 'published',

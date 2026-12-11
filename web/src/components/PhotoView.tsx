@@ -5,9 +5,9 @@ import { useRef, useState, type PointerEvent } from 'react';
 import { DEFECT_LABEL, DEFECT_TYPES, SEVERITIES, STEP_INFO, type Box, type DefectType, type FrameView, type Severity } from '../../../shared/types';
 
 const SEV_COLOR: Record<Severity, string> = {
-  light: 'border-amber-400 bg-amber-400/10',
+  light: 'border-accent bg-accent/10',
   medium: 'border-orange-500 bg-orange-500/10',
-  heavy: 'border-red-600 bg-red-600/15',
+  heavy: 'border-danger bg-danger/15',
 };
 
 interface Props {
@@ -65,7 +65,7 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
     <div className={className}>
       <div
         ref={ref}
-        className={`relative w-full overflow-hidden rounded-xl bg-zinc-100 ${canDraw ? 'cursor-crosshair touch-none' : ''}`}
+        className={`relative w-full overflow-hidden rounded-xl bg-ink/5 ${canDraw ? 'cursor-crosshair touch-none' : ''}`}
         style={{ aspectRatio: String(ratio) }}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -75,7 +75,7 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
         {frame.imageUrl && !imgFailed ? (
           <img src={frame.imageUrl} alt={STEP_INFO[frame.step].label} className="absolute inset-0 h-full w-full object-cover" draggable={false} onError={setImgFailed} />
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-zinc-400">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-faint">
             <svg viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="1.5">
               <rect x="3" y="5" width="18" height="12" rx="2" />
               <path d="M2 19h20" />
@@ -93,13 +93,13 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
               data-box="1"
               disabled={!editable || !onToggle}
               onClick={() => onToggle?.(d.id, !d.removed)}
-              className={`absolute rounded-md border-2 ${d.removed ? 'border-dashed border-zinc-400 bg-zinc-900/10 opacity-60' : SEV_COLOR[d.severity]} ${editable ? 'cursor-pointer' : 'cursor-default'}`}
+              className={`absolute rounded-md border-2 ${d.removed ? 'border-dashed border-ink/25 bg-fir/10 opacity-60' : SEV_COLOR[d.severity]} ${editable ? 'cursor-pointer' : 'cursor-default'}`}
               style={rect(d.box)}
               title={`${DEFECT_LABEL[d.type]} (${d.severity})${d.where ? ' · ' + d.where : ''}${editable ? (d.removed ? ' · tap to restore' : ' · tap to remove') : ''}`}
             >
               <span
                 data-box="1"
-                className={`absolute -top-0.5 left-0 -translate-y-full whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-semibold leading-none ${d.removed ? 'bg-zinc-500 text-white line-through' : 'bg-zinc-900 text-white'}`}
+                className={`absolute -top-0.5 left-0 -translate-y-full whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-semibold leading-none ${d.removed ? 'bg-ink/50 text-white line-through' : 'bg-fir text-white'}`}
               >
                 {DEFECT_LABEL[d.type]}
                 {d.source === 'manual' ? ' ✎' : ''}
@@ -112,9 +112,9 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
         {pending && <div className="absolute rounded-md border-2 border-sky-500 bg-sky-500/20" style={rect(pending)} />}
 
         {frame.status === 'pending' && (
-          <div className="absolute inset-0 flex items-center justify-center bg-white/60 text-xs font-medium text-zinc-700">
+          <div className="absolute inset-0 flex items-center justify-center bg-white/60 text-xs font-medium text-muted">
             <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow">
-              <span className="h-3 w-3 animate-spin rounded-full border-2 border-zinc-700 border-t-transparent" /> AI check chal raha hai…
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-ink border-t-transparent" /> AI check chal raha hai…
             </span>
           </div>
         )}
@@ -123,14 +123,14 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
       {pending && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 p-2 text-sm">
           <span className="text-sky-800">New box:</span>
-          <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1" value={type} onChange={(e) => setType(e.target.value as DefectType)}>
+          <select className="rounded-lg border border-ink/10 bg-white px-2 py-1" value={type} onChange={(e) => setType(e.target.value as DefectType)}>
             {DEFECT_TYPES.map((t) => (
               <option key={t} value={t}>
                 {DEFECT_LABEL[t]}
               </option>
             ))}
           </select>
-          <select className="rounded-lg border border-zinc-200 bg-white px-2 py-1" value={severity} onChange={(e) => setSeverity(e.target.value as Severity)}>
+          <select className="rounded-lg border border-ink/10 bg-white px-2 py-1" value={severity} onChange={(e) => setSeverity(e.target.value as Severity)}>
             {SEVERITIES.map((s) => (
               <option key={s} value={s}>
                 {s}
@@ -146,7 +146,7 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
           >
             Add
           </button>
-          <button className="px-2 py-1 text-zinc-500" onClick={() => setPending(null)}>
+          <button className="px-2 py-1 text-muted" onClick={() => setPending(null)}>
             Cancel
           </button>
         </div>

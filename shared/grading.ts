@@ -67,6 +67,11 @@ export function scoreFromPoints(points: number): number {
   return Math.max(0, Math.round((10 - points * 0.5) * 2) / 2);
 }
 
+/** Publish rule: every side needs an uploaded photo (not a failed one). Returns the sides still missing. */
+export function sidesWithoutPhoto(frames: Pick<Frame, 'step' | 's3Key' | 'status'>[]): Step[] {
+  return STEPS.filter((s) => !frames.some((f) => f.step === s && f.s3Key && f.status !== 'failed'));
+}
+
 export function missingSideMessage(step: Step): string {
   return `${STEP_INFO[step].short} nazar nahi aaya, ek photo add karein`;
 }

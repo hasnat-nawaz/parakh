@@ -20,12 +20,12 @@ interface Check {
 function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail?: string }) {
   return (
     <div className="flex items-start gap-3 py-2 text-sm">
-      <span className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-white ${ok === null ? 'bg-zinc-300' : ok ? 'bg-emerald-600' : 'bg-red-600'}`}>
+      <span className={`mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs text-white ${ok === null ? 'bg-ink/20' : ok ? 'bg-fir' : 'bg-danger'}`}>
         {ok === null ? '?' : ok ? '✓' : '✕'}
       </span>
       <div className="min-w-0">
         <div className="font-medium">{label}</div>
-        {detail && <div className="break-words text-xs text-zinc-500">{detail}</div>}
+        {detail && <div className="break-words text-xs text-muted">{detail}</div>}
       </div>
     </div>
   );
@@ -110,12 +110,12 @@ export function Setup() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="text-2xl font-bold tracking-tight">Setup check</h1>
+      <h1 className="wd text-[2.75rem]">Setup check</h1>
       {error && <ErrorBox message={error} onRetry={load} />}
       {!check && !error && <PageLoader text="Checking AWS connection…" />}
       {check && (
         <Section title="Connections" subtitle={`Mode: ${check.mode} · region ${check.region}`} right={<button className="btn-secondary px-3 py-1.5 text-xs" onClick={load}>Re-check</button>}>
-          <div className="divide-y divide-zinc-100">
+          <div className="divide-y divide-ink/8">
             <Row ok={check.missingEnv.length === 0} label="Netlify environment variables" detail={check.missingEnv.length ? `Missing: ${check.missingEnv.join(', ')}` : 'All required variables are set'} />
             <Row ok={check.dynamodb.ok} label={`DynamoDB table "${check.table}"`} detail={check.dynamodb.ok ? `${check.dynamodb.cards} card(s) in the table` : check.dynamodb.error} />
             <Row ok={check.s3.ok} label={`S3 bucket ${check.bucket ? `"${check.bucket}"` : ''}`} detail={check.s3.ok ? 'Upload + delete test passed' : check.s3.error} />
@@ -126,7 +126,7 @@ export function Setup() {
           <button className="btn-secondary mt-3" disabled={busy === 'ai'} onClick={testAi}>
             {busy === 'ai' && <Spinner />} Test AI
           </button>
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-muted">
             The photo AI (vision Lambda) is checked by uploading one photo on a card: it should turn from "AI check chal raha hai" to boxes within ~10 seconds.
           </p>
         </Section>
@@ -140,13 +140,13 @@ export function Setup() {
         }
       >
         <div className="h-72 overflow-y-auto rounded-xl bg-[#efeae2] p-3">
-          {chat.length === 0 && <p className="mt-24 text-center text-xs text-zinc-500">Send a message to start</p>}
+          {chat.length === 0 && <p className="mt-24 text-center text-xs text-muted">Send a message to start</p>}
           {chat.map((m, i) => (
             <div key={i} className={`mb-2 flex ${m.role === 'me' ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[80%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm shadow-sm ${m.role === 'me' ? 'bg-[#d9fdd3]' : 'bg-white'}`}>{m.text}</div>
             </div>
           ))}
-          {busy === 'chat' && <div className="text-xs text-zinc-500">typing…</div>}
+          {busy === 'chat' && <div className="text-xs text-muted">typing…</div>}
           <div ref={chatEnd} />
         </div>
         <form

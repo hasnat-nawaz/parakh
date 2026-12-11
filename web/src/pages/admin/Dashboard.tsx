@@ -57,8 +57,8 @@ export function Dashboard() {
     <div>
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Laptop cards</h1>
-          <p className="mt-1 text-sm text-zinc-500">Laptop pe probe chalayein, card yahan aa jayega. Ya report file upload karein.</p>
+          <h1 className="wd text-[2.75rem]">Laptop cards</h1>
+          <p className="mt-1 text-sm text-muted">Laptop pe probe chalayein, card yahan aa jayega. Ya report file upload karein.</p>
         </div>
         <div className="flex gap-2">
           <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && uploadReport(e.target.files[0])} />
@@ -73,7 +73,7 @@ export function Dashboard() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${filter === f ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 ring-1 ring-zinc-200 hover:bg-zinc-50'}`}
+            className={`whitespace-nowrap rounded-full px-3 py-1.5 text-sm ${filter === f ? 'bg-fir text-white' : 'bg-white text-muted ring-1 ring-ink/10 hover:bg-ink/[.03]'}`}
           >
             {f === 'all' ? 'All' : f === 'review' ? 'Needs review' : f[0].toUpperCase() + f.slice(1)} · {counts[f]}
           </button>
@@ -85,30 +85,30 @@ export function Dashboard() {
       {cards && cards.length === 0 && (
         <div className="panel p-10 text-center">
           <p className="font-medium">Abhi koi card nahi hai.</p>
-          <p className="mt-1 text-sm text-zinc-500">Run the probe on a laptop, upload a report file, or add demo laptops from Setup.</p>
+          <p className="mt-1 text-sm text-muted">Run the probe on a laptop, upload a report file, or add demo laptops from Setup.</p>
           <Link to="/admin/setup" className="btn-secondary mt-4">
             Go to Setup
           </Link>
         </div>
       )}
       {shown.length > 0 && (
-        <div className="panel divide-y divide-zinc-100 overflow-hidden">
+        <div className="panel divide-y divide-ink/8 overflow-hidden">
           {shown.map((c) => (
-            <Link key={c.id} to={`/admin/cards/${c.id}`} className="flex items-center gap-3 p-3 hover:bg-zinc-50 sm:gap-4 sm:p-4">
+            <Link key={c.id} to={`/admin/cards/${c.id}`} className="flex items-center gap-3 p-3 hover:bg-ink/[.03] sm:gap-4 sm:p-4">
               <LaptopThumb url={c.thumbUrl} className="h-14 w-20 shrink-0 rounded-lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="truncate font-medium">{c.title}</span>
                   <StatusChip status={c.status} />
-                  {c.demo && <span className="rounded bg-zinc-100 px-1.5 text-[10px] font-medium uppercase text-zinc-500">demo</span>}
+                  {c.demo && <span className="rounded bg-ink/5 px-1.5 text-[10px] font-medium uppercase text-muted">demo</span>}
                 </div>
-                <div className="mt-0.5 truncate text-xs text-zinc-500">
+                <div className="mt-0.5 truncate text-xs text-muted">
                   <span className="font-mono">{c.id}</span> · {c.photoCount}/6 photos{c.pendingCount ? ` · ${c.pendingCount} analysing` : ''} · {timeAgo(c.updatedAt)}
                 </div>
               </div>
               <div className="hidden text-right sm:block">
                 <div className="text-sm font-semibold">{c.pricePkr ? formatPkr(c.pricePkr) : '—'}</div>
-                <div className="text-xs text-zinc-500">Battery {c.batteryPct ?? '–'}%</div>
+                <div className="text-xs text-muted">Battery {c.batteryPct ?? '–'}%</div>
               </div>
               <GradeBadge grade={c.grade} score={c.score} size="sm" />
             </Link>

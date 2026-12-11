@@ -2,35 +2,141 @@
 @source "./";
 
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-fir: #163300;
+  --color-fir-dark: #0f2400;
+  --color-sulu: #9fe870;
+  --color-sulu-dark: #80e142;
+  --color-ink: #0e0f0c;
+  --color-muted: #454745;
+  --color-faint: #6a6c6a;
+  --color-accent: #e8590c;
+  --color-danger: #d61f2c;
+  --color-lightbox: #f2f1ed;
 }
 
+/* The design is drawn at 90%: every rem size (text, spacing, radius) is 10% smaller than the source. */
 html {
+  font-size: 90%;
   -webkit-tap-highlight-color: transparent;
 }
-
-@utility panel {
-  @apply rounded-2xl border border-zinc-200 bg-white;
+html, body, #root { min-height: 100%; }
+body {
+  background: #fff;
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
 }
 
+/* Brand type: League Spartan. .wd = big uppercase display, .wn = big numbers, .logo-type = wordmark */
+.logo-type { font-family: "League Spartan", sans-serif; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+.wd { font-family: "League Spartan", sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -0.035em; line-height: .88; }
+.wn { font-family: "League Spartan", sans-serif; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ───────────── Motion: one curve, only transform and opacity move ───────────── */
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.fade-in { animation: fade-in 200ms var(--ease) both; }
+.sheet-in { animation: sheet-in 260ms var(--ease) both; }
+.drop-in { animation: drop-in 180ms var(--ease) both; }
+.enter { animation: enter 360ms var(--ease) both; }
+.drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 320ms var(--ease); }
+.drawer[data-open="true"] { grid-template-rows: 1fr; }
+.drawer > div { overflow: hidden; }
+
+/* Reveals: main.tsx marks [data-reveal] with [data-shown] when it scrolls into view */
+[data-reveal] { opacity: 0; transform: translate3d(0, 32px, 0); transition: opacity 0.8s var(--ease), transform 0.9s var(--ease); transition-delay: var(--d, 0ms); }
+[data-reveal="scale"] { transform: scale(0.92); }
+[data-reveal="left"] { transform: translate3d(-48px, 0, 0); }
+[data-reveal="right"] { transform: translate3d(48px, 0, 0); }
+[data-reveal="mask"] { opacity: 1; transform: none; }
+[data-reveal][data-shown] { opacity: 1; transform: none; }
+/* Headline words rise out of a mask, one after another */
+.word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.word > span { display: inline-block; transform: translate3d(0, 110%, 0); transition: transform 1s var(--ease); transition-delay: var(--d, 0ms); }
+[data-shown] .word > span { transform: none; }
+
+/* Hero card: flips edge-on, swaps laptop, flips back */
+@keyframes card-spin {
+  0% { transform: perspective(1600px) rotateY(0deg); }
+  50% { transform: perspective(1600px) rotateY(90deg) scale(0.94); }
+  50.01% { transform: perspective(1600px) rotateY(-90deg) scale(0.94); }
+  100% { transform: perspective(1600px) rotateY(0deg); }
+}
+.card-spin { animation: card-spin 1s cubic-bezier(0.65, 0, 0.35, 1) both; }
+/* The stamp lands again on each new laptop */
+@keyframes stamp-hit { 0% { opacity: 0; transform: scale(1.7); } 55% { opacity: 1; transform: scale(0.9); } 100% { opacity: 1; transform: scale(1); } }
+.stamp-hit { animation: stamp-hit 0.55s var(--ease) 0.35s both; }
+
+/* Hover lift on listing tiles */
+.lift { transition: transform 0.4s var(--ease), background-color 0.2s; }
+.lift:hover { transform: translate3d(0, -6px, 0); }
+.lift img { transition: transform 0.7s var(--ease); }
+.lift:hover img { transform: scale(1.05); }
+
+/* Scroll-linked depth (native scroll timelines; browsers without them just skip it) */
+@supports (animation-timeline: view()) {
+  @keyframes drift { from { transform: translate3d(0, 48px, 0); } to { transform: translate3d(0, -48px, 0); } }
+  .parallax { animation: drift linear both; animation-timeline: view(); }
+  @keyframes zoom-in { from { transform: scale(0.86); opacity: 0.4; } to { transform: scale(1); opacity: 1; } }
+  .scroll-zoom { animation: zoom-in linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+  @keyframes panel-in { from { transform: scale(0.94); } to { transform: scale(1); } }
+  .scroll-panel { animation: panel-in linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  @keyframes stamp-spin { from { transform: rotate(-120deg) scale(0.5); opacity: 0; } to { transform: rotate(0deg) scale(1); opacity: 1; } }
+  .stamp-scroll { animation: stamp-spin linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+  @keyframes hero-away { to { transform: translate3d(0, -64px, 0); opacity: 0.35; } }
+  .hero-away { animation: hero-away linear both; animation-timeline: scroll(root); animation-range: 0 640px; }
+  @keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .scroll-progress { transform-origin: left; animation: progress linear both; animation-timeline: scroll(root); }
+  @keyframes header-edge { to { box-shadow: 0 1px 0 rgba(14, 15, 12, 0.08); } }
+  .header-edge { animation: header-edge linear both; animation-timeline: scroll(root); animation-range: 0 64px; }
+}
+
+/* ?still: everything shown at once, no motion (screenshots, slow projector laptop) */
+.still [data-reveal], .still .word > span { transition: none !important; }
+.still .fade-in, .still .parallax, .still .scroll-zoom, .still .scroll-panel, .still .stamp-scroll, .still .hero-away, .still .card-spin, .still .stamp-hit { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in, .sheet-in, .drop-in, .enter, .card-spin, .stamp-hit { animation: none !important; }
+  [data-reveal], .word > span { transition: none !important; opacity: 1 !important; transform: none !important; }
+  .drawer { transition: none; }
+}
+
+/* Card page on phones: room under the page for the sticky WhatsApp bar */
+@media (max-width: 639px) { body.has-wa-bar { padding-bottom: 4.5rem; } }
+
+/* ───────────── Shared building blocks (admin pages use these) ───────────── */
+@utility panel {
+  @apply rounded-3xl border border-ink/10 bg-white;
+}
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-colors select-none disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-[0.95rem] leading-6 font-semibold whitespace-nowrap transition-[background-color,color,scale] duration-200 select-none active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100;
 }
 @utility btn-primary {
-  @apply btn bg-zinc-900 text-white hover:bg-zinc-800;
-}
-@utility btn-secondary {
-  @apply btn border border-zinc-200 bg-white text-zinc-900 hover:bg-zinc-50;
-}
-@utility btn-danger {
-  @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50;
+  @apply btn bg-fir text-sulu hover:bg-fir-dark;
 }
 @utility btn-green {
-  @apply btn bg-emerald-600 text-white hover:bg-emerald-700;
+  @apply btn bg-sulu text-fir hover:bg-sulu-dark;
+}
+@utility btn-secondary {
+  @apply btn bg-fir/8 text-fir hover:bg-fir/14;
+}
+@utility btn-outline {
+  @apply btn border-[1.5px] border-ink text-ink hover:bg-ink/5;
+}
+@utility btn-danger {
+  @apply btn bg-danger/8 text-danger hover:bg-danger/14;
 }
 @utility field {
-  @apply w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-zinc-400 focus:ring-2 focus:ring-zinc-100;
+  @apply w-full rounded-xl border border-ink/25 bg-white px-3.5 py-2.5 text-[0.95rem] outline-none transition-colors placeholder:text-faint/70 focus:border-ink focus:ring-1 focus:ring-ink;
 }
 @utility field-label {
-  @apply mb-1 block text-xs font-medium text-zinc-500;
+  @apply mb-1.5 block text-sm text-muted;
 }

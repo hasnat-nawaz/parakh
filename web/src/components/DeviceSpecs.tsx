@@ -15,8 +15,8 @@ export function KeySpecs({ device, compact = false }: { device: Omit<Device, 'se
   return (
     <div className={`grid grid-cols-2 gap-2 ${compact ? '' : 'sm:grid-cols-4'}`}>
       {items.map((i) => (
-        <div key={i.k} className="rounded-xl bg-zinc-50 px-3 py-2.5">
-          <div className="text-[11px] font-medium uppercase tracking-wide text-zinc-500">{i.k}</div>
+        <div key={i.k} className="rounded-xl bg-ink/[.03] px-3 py-2.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{i.k}</div>
           <div className="mt-0.5 text-sm font-semibold leading-snug">{i.v ?? 'Not checked'}</div>
         </div>
       ))}
@@ -31,22 +31,22 @@ export function HealthBlock({ device }: { device: Omit<Device, 'serialLast4'> })
       <div>
         <div className="mb-1.5 flex items-center justify-between text-sm">
           <span className="font-medium">Battery health</span>
-          <span className="text-xs text-zinc-500">
+          <span className="text-xs text-muted">
             Cycles: {b?.cycles ?? 'Not checked'}
           </span>
         </div>
         <BatteryBar pct={b?.healthPct ?? null} />
-        {b?.note && <p className="mt-1 text-xs text-zinc-500">{b.note}</p>}
+        {b?.note && <p className="mt-1 text-xs text-muted">{b.note}</p>}
       </div>
       <div className="space-y-1.5">
         <div className="text-sm font-medium">Storage health</div>
-        {device.disks.length === 0 && <p className="text-sm text-zinc-500">Not checked</p>}
+        {device.disks.length === 0 && <p className="text-sm text-muted">Not checked</p>}
         {device.disks.map((d, i) => (
-          <div key={i} className="flex items-center justify-between rounded-xl bg-zinc-50 px-3 py-2 text-sm">
+          <div key={i} className="flex items-center justify-between rounded-xl bg-ink/[.03] px-3 py-2 text-sm">
             <span>
               {[d.sizeGb ? `${d.sizeGb} GB` : null, d.type, d.bus].filter(Boolean).join(' · ') || 'Disk'}
             </span>
-            <span className={`font-semibold ${d.health === 'Healthy' ? 'text-emerald-700' : d.health ? 'text-red-600' : 'text-zinc-500'}`}>
+            <span className={`font-semibold ${d.health === 'Healthy' ? 'text-fir' : d.health ? 'text-danger' : 'text-muted'}`}>
               {d.health ?? 'Not checked'}
               {d.wearPct !== null ? ` · ${d.wearPct}% wear` : ''}
             </span>
@@ -75,10 +75,10 @@ export function FullSpecs({ device, showSerial = false }: { device: Device | Omi
   if (showSerial && 'serialLast4' in device) rows.push(['Serial (last 4)', device.serialLast4 ? `••••${device.serialLast4}` : null]);
   if (showSerial) rows.push(['User accounts on laptop', device.userAccountsLeft]);
   return (
-    <dl className="divide-y divide-zinc-100 text-sm">
+    <dl className="divide-y divide-ink/8 text-sm">
       {rows.map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4 py-2">
-          <dt className="text-zinc-500">{k}</dt>
+          <dt className="text-muted">{k}</dt>
           <dd className="text-right font-medium">{v ?? 'Not checked'}</dd>
         </div>
       ))}
@@ -93,7 +93,7 @@ export function NotCheckedList({ device, all = false }: { device: Omit<Device, '
   return (
     <div className="flex flex-wrap gap-1.5">
       {list.map((x) => (
-        <span key={x} className="rounded-full border border-dashed border-zinc-300 px-2.5 py-0.5 text-xs text-zinc-600">
+        <span key={x} className="rounded-full border border-dashed border-ink/25 px-2.5 py-0.5 text-xs text-muted">
           {x}: not checked
         </span>
       ))}
