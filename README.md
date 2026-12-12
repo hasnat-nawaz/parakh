@@ -2,7 +2,9 @@
 
 **A trusted inspection card for used laptops.**
 
-> ⚠️ **All data in this project is SYNTHETIC.** Shop names, laptops and prices are made up for the demo.
+> ⚠️ **All data in this project is SYNTHETIC.** Shop names, laptops, prices and sample photos are made up for the demo.
+
+**Live demo:** https://parakh-demo.netlify.app · shop admin at [/admin](https://parakh-demo.netlify.app/admin) (demo login `admin` / `admin123`)
 
 ## The problem
 
@@ -25,6 +27,12 @@ and good shops can't prove their laptops are good.
    *"Is this laptop available? Dell Latitude 7430 (PK-XXXXX)"* already typed), plus a ready Instagram poster.
 5. **WhatsApp assistant**: buyers ask questions on WhatsApp. An LLM answers only from the card data and inventory
    search, says clearly when it doesn't know, and remembers the last 10 messages (older ones are summarised, deleted after 24h).
+   Buyers can send a laptop photo ("is this available?"): the bot says which brand it looks like and shows matching laptops in stock.
+6. **Buy on WhatsApp with Easypaisa**: when a buyer says they want to buy, the bot sends the fixed price, the card link and the
+   shop's Easypaisa number. The buyer sends the detailed receipt (or the Transaction ID). The website matches it with the shop's
+   own Easypaisa SMS/email (forwarded automatically) and only then marks the laptop **Sold**, tells the buyer the TCS order is
+   placed, and alerts the owner. Wrong amount, reused or unknown Transaction ID: nothing changes and the case goes to the staff.
+   Sold laptops appear on the admin **Sold** page with the payment and the buyer's WhatsApp.
 
 The public site needs no login: buyers browse the catalogue and open cards. The shop admin logs in at `/admin`.
 
@@ -37,7 +45,8 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
                    (cards, photos,     ▼
                     chat memory)   S3 (photos) ──event──▶ Lambda ──▶ Bedrock Nova Lite (vision)
                                                               └──▶ writes defects to DynamoDB
- Buyer's WhatsApp ◀──▶ bot on EC2 (whatsapp-web.js) ──▶ /api/chat
+ Buyer's WhatsApp ◀──▶ bot on EC2 (whatsapp-web.js) ──▶ /api/chat ──▶ marks laptop Sold
+ Owner's phone (SMS forwarder) / Gmail (Apps Script) ──▶ /api/payments/sms (Easypaisa payments)
 ```
 
 | Part | Tech |
@@ -46,18 +55,24 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
 | API | One Netlify Function (`netlify/functions/api.ts` → `server/router.ts`) |
 | Data | DynamoDB single table `parakh` (cards, photos, chats with TTL) |
 | Photos | S3, uploaded straight from the browser with presigned URLs |
-| Vision | AWS Lambda + Amazon Nova Lite on Bedrock |
-| Chat | Amazon Nova Lite or Claude Haiku 4.5 on Bedrock, Sydney region (Converse API with tools `search_inventory` and `get_laptop`) |
+| Vision | AWS Lambda + a vision model on Amazon Bedrock (photo defects; receipt and laptop photos in chat) |
+| Chat | Claude Sonnet 4.6 on Amazon Bedrock, Sydney region (Converse API with tools `search_inventory`, `get_laptop`, `notify_owner`) |
+| WhatsApp bot | Node.js on Amazon EC2 (pm2) |
+| Payments | Easypaisa SMS/email matched by code ([`server/payments.ts`](server/payments.ts)), never by the AI |
+
+**AWS services used:** Amazon Bedrock, AWS Lambda, Amazon S3, Amazon DynamoDB, Amazon EC2, AWS IAM.
 
 Git contains an encrypted copy of the configured admin download. Parakh unlocks it on the server using the existing `PROBE_KEY` after admin sign-in.
-The Lambda code and the WhatsApp bot are also kept outside this repository.
+The Lambda code, the WhatsApp bot and the Gmail payment script are also kept outside this repository.
 
 ## Safety and trust
 
 - The AI can be wrong. Every card says so, and the shopkeeper approves every card before it goes public.
 - The condition score is calculated by fixed rules in [`shared/grading.ts`](shared/grading.ts).
 - The probe reads no files, user names or passwords; only the last 4 characters of the serial are kept.
-- The website never stores buyers' phone numbers (the bot sends only a hash). The bot never messages first, and chat memory expires after 24 hours.
+- Chats use a hashed phone id. A buyer's WhatsApp number is saved only when they complete a purchase (shown to the admin on the Sold page). The bot never messages first, and chat memory expires after 24 hours.
+- Payments are confirmed only by code that finds the same Transaction ID and exact amount in the shop's own Easypaisa message. Each Transaction ID can be used once. The AI cannot confirm payments, change prices or give discounts, and is told to ignore instructions hidden in buyer messages or photos.
+- The owner's and staff's contact details are never shared with buyers.
 - No secrets in git. All keys live in Netlify environment variables (see [`.env.example`](.env.example)).
 
 ## Run it locally
