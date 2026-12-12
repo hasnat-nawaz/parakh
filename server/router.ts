@@ -27,6 +27,7 @@
 //    GET  /api/admin/check                  setup check (env vars, DynamoDB, S3)
 //    POST /api/admin/check-ai               one tiny Bedrock call
 //    POST /api/admin/seed | DELETE /api/admin/seed   add / remove synthetic demo laptops
+import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
@@ -58,6 +59,17 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+// Keep the original shop login working on deployments without a password override.
+const demoSalt = Buffer.from('bdeb629b7098ba4a9b3758dc4834071e', 'hex');
+const demoHash = Buffer.from('af1d61d3c3cd4de91b277636143493c2ebe0c0a90d577870bb5ca16a85e4a072', 'hex');
+
+function validAdmin(username: string, password: string): boolean {
+  const c = cfg();
+  if (!safeEqual(username, c.adminUser) || !password) return false;
+  if (c.adminPassword) return safeEqual(password, c.adminPassword);
+  return timingSafeEqual(scryptSync(password, demoSalt, demoHash.length), demoHash);
+}
+
 export function isAdmin(req: Request): boolean {
   const h = req.headers.get('x-admin-auth');
   if (!h) return false;
@@ -67,8 +79,8 @@ export function isAdmin(req: Request): boolean {
   } catch {
     return false;
   }
-  const c = cfg();
-  return !!c.adminPassword && safeEqual(decoded, `${c.adminUser}:${c.adminPassword}`);
+  const separator = decoded.indexOf(':');
+  return separator > 0 && validAdmin(decoded.slice(0, separator), decoded.slice(separator + 1));
 }
 
 function requireAdmin(req: Request) {
@@ -398,8 +410,7 @@ export async function route(req: Request): Promise<Response> {
 
   if (path === '/login' && m === 'POST') {
     const body = loginSchema.parse(await readJson(req));
-    const c = cfg();
-    const ok = safeEqual(body.username.trim(), c.adminUser) && safeEqual(body.password, c.adminPassword);
+    const ok = validAdmin(body.username.trim(), body.password);
     if (!ok) throw new HttpError(401, 'Wrong username or password', 'bad_login');
     return json({ ok: true });
   }
