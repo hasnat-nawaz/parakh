@@ -8,6 +8,7 @@ import { Home } from './pages/Home';
 import { Catalog } from './pages/Catalog';
 import { CardPage } from './pages/CardPage';
 import { DownloadProbe } from './pages/admin/DownloadProbe';
+import { Sold } from './pages/admin/Sold';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/admin/Login';
 import { Dashboard } from './pages/admin/Dashboard';
@@ -90,6 +91,7 @@ function App() {
       >
         <Route index element={<Dashboard />} />
         <Route path="cards/:id" element={<CardEditor />} />
+        <Route path="sold" element={<Sold />} />
         <Route path="share" element={<ShareKit />} />
         <Route path="setup" element={<Setup />} />
         <Route path="download-probe" element={<DownloadProbe />} />

@@ -50,6 +50,7 @@ export function Dashboard() {
     draft: cards?.filter((c) => c.status === 'draft').length ?? 0,
     review: cards?.filter((c) => c.status === 'review').length ?? 0,
     published: cards?.filter((c) => c.status === 'published').length ?? 0,
+    sold: cards?.filter((c) => c.status === 'sold').length ?? 0,
   };
   const shown = (cards ?? []).filter((c) => filter === 'all' || c.status === filter);
 

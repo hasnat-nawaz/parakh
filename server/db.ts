@@ -14,6 +14,7 @@ import {
   BatchWriteCommand,
 } from '@aws-sdk/lib-dynamodb';
 import type { Card, Frame } from '../shared/types';
+import type { PayState } from './payFlow';
 import { getDdb } from './aws';
 import { cfg } from './config';
 import { HttpError } from './http';
@@ -40,6 +41,24 @@ export interface Chat {
   shownIds?: string[];
   /** What the buyer told us they need (kept for the whole chat): budget, use, brand. */
   prefs?: BuyerPrefs;
+  /** Purchase in progress (Easypaisa). */
+  pay?: PayState | null;
+  /** How many times the buyer asked for a discount (2nd time goes to the staff). */
+  discountAsks?: number;
+}
+
+/** One "you have received" Easypaisa SMS, forwarded by the owner's phone. pk=PAY#<transactionId> sk=SMS */
+export interface Payment {
+  transactionId: string;
+  amountPkr: number;
+  receivedAt: string;
+  sender: string;
+  /** The SMS text (trimmed), for the owner to check. */
+  text: string;
+  /** Set once a buyer's purchase used this transaction (a transaction can be used only once). */
+  claimedBy?: string | null;
+  claimedCardId?: string | null;
+  claimedAt?: string | null;
 }
 
 export interface CardBundle {
@@ -70,7 +89,14 @@ export interface Store {
   putChat(chat: Chat): Promise<void>;
   /** Delete every WhatsApp chat memory (fresh start). Returns how many were deleted. */
   deleteAllChats(): Promise<number>;
+  /** Save a payment SMS. False if this transaction id is already saved. */
+  putPayment(p: Payment): Promise<boolean>;
+  getPayment(transactionId: string): Promise<Payment | null>;
+  /** Mark a payment as used for a purchase. False if it was already used. */
+  claimPayment(transactionId: string, by: string, cardId: string): Promise<boolean>;
 }
+
+const payKey = (tid: string) => ({ pk: `PAY#${tid}`, sk: 'SMS' });
 
 const cardPk = (id: string) => `CARD#${id}`;
 const strip = <T extends Record<string, unknown>>(item: T) => {
@@ -84,6 +110,41 @@ function isConditionFail(err: unknown) {
 
 // ------------------------------------------------------------------ DynamoDB
 class DynamoStore implements Store {
+  async putPayment(p: Payment): Promise<boolean> {
+    try {
+      await getDdb().send(
+        new PutCommand({ TableName: this.t, Item: { ...payKey(p.transactionId), kind: 'payment', ...p }, ConditionExpression: 'attribute_not_exists(pk)' }),
+      );
+      return true;
+    } catch (err) {
+      if (isConditionFail(err)) return false;
+      throw err;
+    }
+  }
+
+  async getPayment(tid: string): Promise<Payment | null> {
+    const out = await getDdb().send(new GetCommand({ TableName: this.t, Key: payKey(tid) }));
+    return out.Item ? (strip(out.Item) as unknown as Payment) : null;
+  }
+
+  async claimPayment(tid: string, by: string, cardId: string): Promise<boolean> {
+    try {
+      await getDdb().send(
+        new UpdateCommand({
+          TableName: this.t,
+          Key: payKey(tid),
+          UpdateExpression: 'SET claimedBy = :b, claimedCardId = :c, claimedAt = :t',
+          ConditionExpression: 'attribute_exists(pk) AND (attribute_not_exists(claimedBy) OR claimedBy = :null)',
+          ExpressionAttributeValues: { ':b': by, ':c': cardId, ':t': new Date().toISOString(), ':null': null },
+        }),
+      );
+      return true;
+    } catch (err) {
+      if (isConditionFail(err)) return false;
+      throw err;
+    }
+  }
+
   private get t() {
     return cfg().table;
   }
@@ -282,6 +343,22 @@ const k = (pk: string, sk: string) => `${pk}|${sk}`;
 const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
 
 class MemoryStore implements Store {
+  async putPayment(p: Payment) {
+    const key = k(payKey(p.transactionId).pk, 'SMS');
+    if (mem.has(key)) return false;
+    mem.set(key, clone({ ...payKey(p.transactionId), ...p }));
+    return true;
+  }
+  async getPayment(tid: string) {
+    const v = mem.get(k(payKey(tid).pk, 'SMS'));
+    return v ? (strip(clone(v)) as unknown as Payment) : null;
+  }
+  async claimPayment(tid: string, by: string, cardId: string) {
+    const v = mem.get(k(payKey(tid).pk, 'SMS'));
+    if (!v || v.claimedBy) return false;
+    Object.assign(v, { claimedBy: by, claimedCardId: cardId, claimedAt: new Date().toISOString() });
+    return true;
+  }
   async getBundle(cardId: string) {
     const items = [...mem.values()].filter((i) => i.pk === cardPk(cardId));
     const c = items.find((i) => i.sk === 'CARD');

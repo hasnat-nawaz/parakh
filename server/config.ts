@@ -20,6 +20,11 @@ export function cfg() {
     botNumber: (e.BOT_WHATSAPP_NUMBER || '').replace(/\D/g, ''),
     publicSiteUrl: (e.PUBLIC_SITE_URL || e.URL || '').replace(/\/+$/, ''),
     shopName: e.SHOP_NAME || 'Parakh (SYNTHETIC)',
+    // Easypaisa payments through the bot. Off until EASYPAISA_NUMBER is set.
+    easypaisaNumber: (e.EASYPAISA_NUMBER || '').replace(/[^\d]/g, ''),
+    easypaisaName: (e.EASYPAISA_NAME || '').trim().slice(0, 60),
+    // Secret the SMS forwarder app sends in the X-Sms-Key header.
+    smsKey: (e.SMS_KEY || '').trim(),
   };
 }
 

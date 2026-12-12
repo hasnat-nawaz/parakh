@@ -43,8 +43,9 @@ const STATUS_STYLE: Record<CardStatus, string> = {
   draft: 'bg-ink/6 text-muted',
   review: 'bg-accent/12 text-accent',
   published: 'bg-sulu/50 text-fir',
+  sold: 'bg-fir text-sulu',
 };
-const STATUS_LABEL: Record<CardStatus, string> = { draft: 'Draft', review: 'Needs review', published: 'Published' };
+const STATUS_LABEL: Record<CardStatus, string> = { draft: 'Draft', review: 'Needs review', published: 'Published', sold: 'Sold' };
 
 export function StatusChip({ status }: { status: CardStatus }) {
   return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>;

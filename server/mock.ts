@@ -6,6 +6,19 @@ import type { Defect, Frame, Step } from '../shared/types';
 
 export async function mockConverse(args: ConverseArgs): Promise<ConverseResult> {
   await new Promise((r) => setTimeout(r, 400));
+  // Photo reading (payments.ts). The "photo" in tests is plain text: "RECEIPT TID 123..." or "LAPTOP Dell Latitude".
+  if (args.forceTool === 'report_image') {
+    const img = args.messages[0]?.content?.find((b) => 'image' in b && b.image) as { image?: { source?: { bytes?: Uint8Array } } } | undefined;
+    const said = Buffer.from(img?.image?.source?.bytes ?? new Uint8Array()).toString('utf8');
+    const laptop = said.match(/LAPTOP\s+(\w+)\s*(\w*)/);
+    const input = said.startsWith('RECEIPT')
+      ? { kind: 'payment_receipt', transaction_id: said.match(/TID\s+(\d+)/)?.[1] ?? '', amount_pkr: 0, brand: '', model: '' }
+      : laptop
+        ? { kind: 'laptop', transaction_id: '', amount_pkr: 0, brand: laptop[1], model: laptop[2] }
+        : { kind: 'other', transaction_id: '', amount_pkr: 0, brand: '', model: '' };
+    const content = [{ toolUse: { toolUseId: 'mock-img', name: 'report_image', input } }] as ConverseResult['content'];
+    return { content, text: '', stopReason: 'tool_use' };
+  }
   let text: string;
   if (args.system.includes('OLX listing')) {
     text =

@@ -24,7 +24,19 @@ export type DefectType = (typeof DEFECT_TYPES)[number];
 export const SEVERITIES = ['light', 'medium', 'heavy'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 
-export type CardStatus = 'draft' | 'review' | 'published';
+export type CardStatus = 'draft' | 'review' | 'published' | 'sold';
+
+/** Set only when the bot matched a real Easypaisa SMS (same Transaction ID, exact price). */
+export interface Sale {
+  soldAt: string;
+  amountPkr: number;
+  method: 'easypaisa';
+  transactionId: string;
+  /** Buyer's WhatsApp number (digits, e.g. 923001234567), sent by the bot. Admin only. */
+  buyerPhone: string | null;
+  /** Hashed chat id of the buyer. */
+  buyerId: string;
+}
 export type FrameStatus = 'pending' | 'done' | 'failed';
 export type Grade = 'A' | 'B' | 'C';
 
@@ -132,6 +144,7 @@ export interface Card {
   device: Device;
   rawProbe?: unknown;
   listing: Listing;
+  sale?: Sale | null;
 }
 
 export interface Visual {
@@ -181,6 +194,7 @@ export interface AdminCard extends Omit<PublicCard, 'device' | 'listing'> {
   device: Device;
   listing: Listing;
   rawProbe: unknown;
+  sale: Sale | null;
 }
 
 /** Short row for lists (catalog and admin list). */
@@ -198,6 +212,8 @@ export interface CardSummary {
   score: number | null;
   pricePkr: number | null;
   photoCount: number;
+  /** Admin list only. */
+  sale?: Sale | null;
   pendingCount: number;
   thumbUrl: string | null;
   createdAt: string;

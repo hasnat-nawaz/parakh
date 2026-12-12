@@ -227,7 +227,8 @@ export function CardEditor() {
   }
 
   async function unpublish() {
-    if (!confirm('Hide this card from the public? (QR will show "not available")')) return;
+    const sold = card!.status === 'sold';
+    if (!confirm(sold ? 'Mark this laptop as NOT sold? The sale record is removed and you can publish it again.' : 'Hide this card from the public? (QR will show "not available")')) return;
     try {
       setCard(await api<AdminCard>(`/api/cards/${id}/unpublish`, { method: 'POST', admin: true }));
       toast('Hidden from public');
@@ -273,6 +274,25 @@ export function CardEditor() {
           </button>
         </div>
       </div>
+
+      {card.status === 'sold' && card.sale && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-fir p-5 text-white">
+          <div className="text-sm">
+            <div className="text-base font-semibold text-sulu">Sold through WhatsApp</div>
+            {formatPkr(card.sale.amountPkr)} by Easypaisa · Transaction ID <span className="font-mono">{card.sale.transactionId}</span> ·{' '}
+            {card.sale.buyerPhone ? (
+              <a className="underline" href={`https://wa.me/${card.sale.buyerPhone}`} target="_blank" rel="noreferrer">
+                buyer +{card.sale.buyerPhone}
+              </a>
+            ) : (
+              'buyer number not shared'
+            )}
+          </div>
+          <button className="btn-secondary bg-white" onClick={unpublish}>
+            Mark as not sold
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_380px]">
         <div className="space-y-4">
@@ -472,7 +492,7 @@ export function CardEditor() {
               <button className="btn-secondary" disabled={saving} onClick={saveListing}>
                 {saving && <Spinner />} Save
               </button>
-              <button className="btn-green flex-1" disabled={busy === 'publish' || noPhoto.length > 0} onClick={publish}>
+              <button className="btn-green flex-1" disabled={busy === 'publish' || noPhoto.length > 0 || card.status === 'sold'} onClick={publish}>
                 {busy === 'publish' && <Spinner />} {card.status === 'published' ? 'Update published card' : 'Approve & Publish'}
               </button>
               {card.status === 'published' && (

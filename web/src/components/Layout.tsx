@@ -14,6 +14,7 @@ export function SyntheticBanner() {
 
 const ADMIN_LINKS: [string, string][] = [
   ['/admin', 'Cards'],
+  ['/admin/sold', 'Sold'],
   ['/admin/share', 'QR & links'],
   ['/admin/setup', 'Setup'],
 ];

@@ -7,7 +7,9 @@
 //  Probe (header X-Probe-Key) or admin
 //    POST /api/probe                        probe JSON -> new draft card
 //  WhatsApp bot (header X-Bot-Key)
-//    POST /api/chat                         {from, text} -> {reply}
+//    POST /api/chat                         {from, text, media?, image?, phone?, recheck?} -> {reply, handoff, recheckInMs?}
+//  Owner's phone, SMS forwarder app (header X-Sms-Key)
+//    POST /api/payments/sms                 {from, text, time}: saves "you have received" Easypaisa SMS
 //  Admin (header X-Admin-Auth = base64("username:password"))
 //    GET  /api/admin/download-probe         configured Windows probe ZIP
 //    POST /api/login
@@ -42,6 +44,7 @@ import { clearInventoryCache, FALLBACK_REPLY, handleChat } from './chat';
 import { cfg, missingEnv } from './config';
 import sealedProbe from './assets/ParakhProbe.sealed.json';
 import { openProbeArchive } from './probeArchive';
+import { handleSmsWebhook } from './payments';
 import { db, type CardBundle } from './db';
 import { errorResponse, HttpError, json, readJson } from './http';
 import { generateListing } from './listing';
@@ -242,6 +245,7 @@ async function handlePublish(req: Request, id: string) {
   requireAdmin(req);
   const body = publishSchema.parse(await readJson(req));
   const b = await mustBundle(id);
+  if (b.card.status === 'sold') throw new HttpError(409, 'This laptop is sold. Press "Mark as not sold" first to sell it again.', 'sold');
   const missing = sidesWithoutPhoto(b.frames);
   if (missing.length) {
     const names = missing.map((s) => STEP_INFO[s].short).join(', ');
@@ -263,7 +267,8 @@ async function handleUnpublish(req: Request, id: string) {
   requireAdmin(req);
   const b = await mustBundle(id);
   const hasDone = b.frames.some((f) => f.status === 'done');
-  await db().updateCard(id, { status: hasDone ? 'review' : 'draft', updatedAt: now() });
+  // Also "undo a sale": a sold card goes back to review, without the sale record.
+  await db().updateCard(id, { status: hasDone ? 'review' : 'draft', updatedAt: now(), sale: null });
   clearInventoryCache();
   return json(await adminView(id, req));
 }
@@ -317,9 +322,17 @@ async function handleChatRoute(req: Request) {
   const c = cfg();
   if (!c.botKey) throw new HttpError(500, 'BOT_KEY is not set on the server (Netlify env vars).', 'config');
   if (!safeEqual((req.headers.get('x-bot-key') ?? '').trim(), c.botKey)) throw new HttpError(401, 'Wrong bot key', 'bad_bot_key');
-  const body = chatSchema.parse(await readJson(req, 20_000));
+  const body = chatSchema.parse(await readJson(req, 6_000_000));
   try {
-    const out = await handleChat({ from: body.from, text: body.text, media: body.media ?? null, base: siteUrl(req) });
+    const out = await handleChat({
+      from: body.from,
+      text: body.text,
+      media: body.media ?? null,
+      image: body.image ?? null,
+      phone: body.phone ?? null,
+      recheck: body.recheck ?? false,
+      base: siteUrl(req),
+    });
     return json(out);
   } catch (err) {
     console.error('[parakh] chat failed', err);
@@ -417,6 +430,7 @@ export async function route(req: Request): Promise<Response> {
 
   if (path === '/probe' && m === 'POST') return handleProbe(req);
   if (path === '/chat' && m === 'POST') return handleChatRoute(req);
+  if (path === '/payments/sms' && m === 'POST') return handleSmsWebhook(req);
 
   if (path === '/public/cards' && m === 'GET') {
     const all = await db().listBundles();

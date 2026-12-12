@@ -80,6 +80,7 @@ export async function toAdmin(card: Card, frames: Frame[], base: string): Promis
     listing: card.listing,
     links: buildLinks(card, base),
     frames: await frameViews(frames, false),
+    sale: card.sale ?? null,
   };
 }
 
@@ -109,6 +110,7 @@ export async function toSummary(card: Card, frames: Frame[], base: string, publi
     updatedAt: card.updatedAt,
     publishedAt: card.publishedAt,
     links: buildLinks(card, base),
+    ...(publicOnly ? {} : { sale: card.sale ?? null }),
   };
 }
 

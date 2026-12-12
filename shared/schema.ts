@@ -73,6 +73,12 @@ export const chatSchema = z.object({
   text: z.string().max(4000),
   /** Set by the bot when the buyer sent something that is not text (image, voice note, ...). */
   media: z.string().max(40).nullish(),
+  /** The photo itself (base64), when the buyer sent an image. */
+  image: z.object({ data: z.string().min(10).max(5_600_000), mime: z.string().max(40) }).nullish(),
+  /** Buyer's WhatsApp number, digits only. Used only to record a confirmed sale. */
+  phone: z.string().regex(/^\d{6,20}$/).nullish(),
+  /** Automatic re-check ~60 s after a payment was not found yet. */
+  recheck: z.boolean().optional(),
 });
 
 export const testChatSchema = z.object({
