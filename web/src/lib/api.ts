@@ -43,7 +43,7 @@ interface Opts {
   timeoutMs?: number;
 }
 
-export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
+async function request(path: string, opts: Opts): Promise<Response> {
   const headers: Record<string, string> = {};
   if (opts.body !== undefined) headers['content-type'] = 'application/json';
   const auth = getAuth();
@@ -60,22 +60,26 @@ export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
     const name = (err as Error)?.name;
     throw new ApiError(0, name === 'TimeoutError' ? 'Server took too long. Try again.' : 'No internet connection or server is down.');
   }
-  let data: unknown = null;
-  const text = await res.text();
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
   if (!res.ok) {
     if (res.status === 401 && opts.admin) {
       clearAuth();
       if (!location.pathname.startsWith('/admin/login')) location.href = '/admin/login?next=' + encodeURIComponent(location.pathname);
     }
-    const msg = (data as { error?: string })?.error ?? `Request failed (${res.status})`;
+    const data = await res.json().catch(() => null) as { error?: string } | null;
+    const msg = data?.error ?? `Request failed (${res.status})`;
     throw new ApiError(res.status, msg);
   }
-  return data as T;
+  return res;
+}
+
+export async function api<T>(path: string, opts: Opts = {}): Promise<T> {
+  const res = await request(path, opts);
+  return res.json().catch(() => null) as Promise<T>;
+}
+
+export async function downloadProbe(): Promise<Blob> {
+  const res = await request('/api/admin/download-probe', { admin: true });
+  return res.blob();
 }
 
 /** Upload a prepared JPEG straight to S3 with the presigned URL. */

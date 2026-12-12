@@ -7,7 +7,7 @@ import { getAuth } from './lib/api';
 import { Home } from './pages/Home';
 import { Catalog } from './pages/Catalog';
 import { CardPage } from './pages/CardPage';
-import { DownloadProbe } from './pages/DownloadProbe';
+import { DownloadProbe } from './pages/admin/DownloadProbe';
 import { NotFound } from './pages/NotFound';
 import { Login } from './pages/admin/Login';
 import { Dashboard } from './pages/admin/Dashboard';
@@ -77,7 +77,6 @@ function App() {
         <Route path="/" element={<Home />} />
         <Route path="/shop" element={<Catalog />} />
         <Route path="/c/:id" element={<CardPage />} />
-        <Route path="/download-probe" element={<DownloadProbe />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="/admin/login" element={<Login />} />
@@ -93,6 +92,7 @@ function App() {
         <Route path="cards/:id" element={<CardEditor />} />
         <Route path="share" element={<ShareKit />} />
         <Route path="setup" element={<Setup />} />
+        <Route path="download-probe" element={<DownloadProbe />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

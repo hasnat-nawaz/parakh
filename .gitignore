@@ -8,8 +8,6 @@
 /aws/
 /probe-kit/
 *.zip
-# The public download contains only the Windows launcher and probe script.
-!/web/public/downloads/ParakhProbe.zip
 
 # Secrets: never push these
 .env

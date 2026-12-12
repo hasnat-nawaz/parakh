@@ -12,9 +12,9 @@ and good shops can't prove their laptops are good.
 
 ## What Parakh does
 
-1. **Probe**: open **Download Probe** on the website, extract the ZIP and double-click `run.bat` on the Windows laptop.
-   The probe reads specs, battery health and disk health with built-in Windows tools and saves `parakh-report.json`.
-   Upload that file from the shop dashboard to create a card.
+1. **Probe**: sign in to the shop dashboard, open **Download Probe**, extract the ZIP and double-click `run-probe.bat` on the Windows laptop.
+   The probe reads specs, battery health and disk health with built-in Windows tools, saves `parakh-report.json`, and uploads it.
+   If the upload fails, use **Upload report file** in the shop dashboard.
 2. **Photos + AI**: the shop takes 6 guided photos (lid, screen, keyboard, bottom, left, right). An AWS vision
    model marks scratches, dents and cracks with boxes and a short note. The condition score out of 10 combines
    physical condition (75%), battery health (20%) and the lowest reported storage health (5%). When a device
@@ -49,8 +49,8 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
 | Vision | AWS Lambda + Amazon Nova Lite on Bedrock |
 | Chat | Amazon Nova Lite or Claude Haiku 4.5 on Bedrock, Sydney region (Converse API with tools `search_inventory` and `get_laptop`) |
 
-The public probe ZIP in `web/public/downloads/` contains only the Windows launcher (`run.bat`) and probe script (`parakh-probe.ps1`).
-The configured probe kit for automatic uploads, the Lambda code and the WhatsApp bot are kept outside this repository.
+The configured admin download ZIP is kept out of Git at `server/assets/ParakhProbe.zip`.
+The Lambda code and the WhatsApp bot are also kept outside this repository.
 
 ## Safety and trust
 
@@ -92,3 +92,5 @@ scripts/             Local dev server
 
 Netlify reads [`netlify.toml`](netlify.toml): build `npm run build`, publish `dist`, functions in `netlify/functions`.
 Set the environment variables from `.env.example` in **Site configuration → Environment variables**, then redeploy.
+
+To include the configured probe ZIP, deploy from the local checkout that contains it. Use `netlify deploy --build --prod` after linking the checkout to the existing site. Netlify bundles the ZIP with the API function for the admin download.

@@ -26,6 +26,8 @@
 //    GET  /api/admin/check                  setup check (env vars, DynamoDB, S3)
 //    POST /api/admin/check-ai               one tiny Bedrock call
 //    POST /api/admin/seed | DELETE /api/admin/seed   add / remove synthetic demo laptops
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { DeleteObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3';
 import { newCardId, newDefectId, newFrameId } from '../shared/ids';
 import { normalizeProbe, probeLooksValid } from '../shared/normalize';
@@ -392,6 +394,20 @@ export async function route(req: Request): Promise<Response> {
   if (seg[0] === '_mock' && seg[1] === 's3') return handleMockS3(req, seg.slice(2).join('/'));
 
   if (seg[0] === 'admin') {
+    if (path === '/admin/download-probe' && m === 'GET') {
+      requireAdmin(req);
+      const zip = await readFile(resolve('server/assets/ParakhProbe.zip')).catch((err: NodeJS.ErrnoException) => {
+        if (err.code === 'ENOENT') throw new HttpError(404, 'The probe ZIP is missing from this deployment.', 'probe_zip_missing');
+        throw err;
+      });
+      return new Response(new Uint8Array(zip), {
+        headers: {
+          'Content-Type': 'application/zip',
+          'Content-Disposition': 'attachment; filename="ParakhProbe.zip"',
+          'Cache-Control': 'private, no-store',
+        },
+      });
+    }
     if (seg[1] === 'check' && m === 'GET') return handleCheck(req);
     if (seg[1] === 'check-ai' && m === 'POST') return handleCheckAi(req);
     if (seg[1] === 'chats' && m === 'DELETE') {

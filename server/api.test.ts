@@ -1,5 +1,7 @@
 // End-to-end test of the API in MOCK mode (no AWS): probe -> card -> photos -> AI -> edit -> publish -> public -> chat.
 import { beforeAll, describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import sample from '../shared/fixtures/sample-report.json';
 
 process.env.PARAKH_MOCK = '1';
@@ -42,6 +44,29 @@ describe('full flow (mock mode)', () => {
     expect((await call('POST', '/api/login', { username: 'admin', password: 'admin123' })).status).toBe(200);
     expect((await call('GET', '/api/cards')).status).toBe(401);
     expect((await call('POST', '/api/chat', { from: 'x@c.us', text: 'hi' })).status).toBe(401);
+  });
+
+  it('serves the probe ZIP only to signed-in admins', async () => {
+    const url = 'http://localhost/.netlify/functions/api/admin/download-probe';
+    expect((await handle(new Request(url))).status).toBe(401);
+    expect((await handle(new Request(url, { headers: { 'x-admin-auth': 'invalid' } }))).status).toBe(401);
+
+    const res = await handle(new Request(url, { headers: admin }));
+    const zip = await readFile('server/assets/ParakhProbe.zip').catch((err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return null;
+      throw err;
+    });
+    if (zip === null) {
+      expect(res.status).toBe(404);
+      expect(await res.json()).toMatchObject({ code: 'probe_zip_missing' });
+      return;
+    }
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe('application/zip');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="ParakhProbe.zip"');
+    expect(res.headers.get('cache-control')).toContain('no-store');
+    const downloadedHash = createHash('sha256').update(Buffer.from(await res.arrayBuffer())).digest('hex');
+    expect(downloadedHash).toBe(createHash('sha256').update(zip).digest('hex'));
   });
 
   it('accepts a UTF-8 BOM body (Windows PowerShell)', async () => {

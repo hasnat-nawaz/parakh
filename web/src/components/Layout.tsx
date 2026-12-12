@@ -22,10 +22,11 @@ function navClass({ isActive }: { isActive: boolean }) {
   return `h-10 px-4 rounded-full flex items-center whitespace-nowrap transition-colors ${isActive ? 'bg-sulu text-fir' : 'text-fir hover:bg-fir/8'}`;
 }
 
-export function SiteHeader() {
+export function SiteHeader({ inAdmin = false }: { inAdmin?: boolean }) {
   const loc = useLocation();
   const nav = useNavigate();
   const admin = !!getAuth();
+  const adminLinks = inAdmin ? [['/admin/download-probe', 'Download Probe'] as const, ...ADMIN_LINKS] : ADMIN_LINKS;
   const hashLink = (hash: string) => ({ pathname: '/', hash });
   return (
     <>
@@ -44,16 +45,13 @@ export function SiteHeader() {
               <NavLink to="/shop" className={navClass}>
                 Shop
               </NavLink>
-              <NavLink to="/download-probe" className={navClass}>
-                Download Probe
-              </NavLink>
               <Link to={hashLink('#how')} className={navClass({ isActive: false })}>
                 How it works
               </Link>
               {admin && (
                 <>
                   <span className="mx-2 h-6 w-px bg-ink/15" aria-hidden />
-                  {ADMIN_LINKS.map(([to, label], i) => (
+                  {adminLinks.map(([to, label], i) => (
                     <NavLink key={to} to={to} end={to === '/admin'} className={(s) => `drop-in ${navClass(s)}`} style={{ animationDelay: `${i * 60}ms` }}>
                       {label}
                     </NavLink>
@@ -94,11 +92,8 @@ export function SiteHeader() {
           <NavLink to="/shop" className={navClass}>
             Shop
           </NavLink>
-          <NavLink to="/download-probe" className={navClass}>
-            Download Probe
-          </NavLink>
           {admin &&
-            ADMIN_LINKS.map(([to, label]) => (
+            adminLinks.map(([to, label]) => (
               <NavLink key={to} to={to} end={to === '/admin'} className={navClass}>
                 {label}
               </NavLink>
@@ -151,7 +146,7 @@ export function AdminLayout() {
   const loc = useLocation();
   return (
     <div className="min-h-screen bg-[#fafaf8]">
-      <SiteHeader />
+      <SiteHeader inAdmin />
       <main key={loc.pathname} className="fade-in mx-auto max-w-[80rem] px-5 py-8 lg:px-10">
         <Outlet />
       </main>
