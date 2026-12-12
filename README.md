@@ -49,7 +49,7 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
 | Vision | AWS Lambda + Amazon Nova Lite on Bedrock |
 | Chat | Amazon Nova Lite or Claude Haiku 4.5 on Bedrock, Sydney region (Converse API with tools `search_inventory` and `get_laptop`) |
 
-Git contains an encrypted copy of the configured admin download. Parakh unlocks it with the deployment's `PROBE_KEY` after admin sign-in. Use a private `ADMIN_PASSWORD` on Netlify to enable the download.
+Git contains an encrypted copy of the configured admin download. Parakh unlocks it on the server using the existing `PROBE_KEY` after admin sign-in.
 The Lambda code and the WhatsApp bot are also kept outside this repository.
 
 ## Safety and trust

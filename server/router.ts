@@ -75,7 +75,7 @@ function requireAdmin(req: Request) {
 }
 
 async function probeArchive(): Promise<Buffer> {
-  const { mock, adminPassword, probeKey } = cfg();
+  const { mock, probeKey } = cfg();
   if (mock) {
     // Local development may use the original archive directly.
     const local = await readFile(resolve('server/assets/ParakhProbe.zip')).catch((err: NodeJS.ErrnoException) => {
@@ -83,8 +83,6 @@ async function probeArchive(): Promise<Buffer> {
       throw err;
     });
     if (local) return local;
-  } else if (adminPassword === 'admin123') {
-    throw new HttpError(403, 'Set a private ADMIN_PASSWORD in Netlify to enable the configured probe download.', 'probe_download_demo_login');
   }
 
   if (!probeKey) throw new HttpError(503, 'Set PROBE_KEY in the server settings to enable the probe download.', 'probe_key_missing');
