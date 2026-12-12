@@ -38,6 +38,8 @@ import { converse } from './ai';
 import { getS3 } from './aws';
 import { clearInventoryCache, FALLBACK_REPLY, handleChat } from './chat';
 import { cfg, missingEnv } from './config';
+import sealedProbe from './assets/ParakhProbe.sealed.json';
+import { openProbeArchive } from './probeArchive';
 import { db, type CardBundle } from './db';
 import { errorResponse, HttpError, json, readJson } from './http';
 import { generateListing } from './listing';
@@ -70,6 +72,27 @@ export function isAdmin(req: Request): boolean {
 
 function requireAdmin(req: Request) {
   if (!isAdmin(req)) throw new HttpError(401, 'Please log in as admin.', 'unauthorized');
+}
+
+async function probeArchive(): Promise<Buffer> {
+  const { mock, adminPassword, probeKey } = cfg();
+  if (mock) {
+    // Local development may use the original archive directly.
+    const local = await readFile(resolve('server/assets/ParakhProbe.zip')).catch((err: NodeJS.ErrnoException) => {
+      if (err.code === 'ENOENT') return null;
+      throw err;
+    });
+    if (local) return local;
+  } else if (adminPassword === 'admin123') {
+    throw new HttpError(403, 'Set a private ADMIN_PASSWORD in Netlify to enable the configured probe download.', 'probe_download_demo_login');
+  }
+
+  if (!probeKey) throw new HttpError(503, 'Set PROBE_KEY in the server settings to enable the probe download.', 'probe_key_missing');
+  try {
+    return openProbeArchive(sealedProbe, probeKey);
+  } catch {
+    throw new HttpError(503, 'The probe ZIP was configured with a different PROBE_KEY.', 'probe_key_mismatch');
+  }
 }
 
 // ------------------------------------------------------------------ helpers
@@ -396,10 +419,7 @@ export async function route(req: Request): Promise<Response> {
   if (seg[0] === 'admin') {
     if (path === '/admin/download-probe' && m === 'GET') {
       requireAdmin(req);
-      const zip = await readFile(resolve('server/assets/ParakhProbe.zip')).catch((err: NodeJS.ErrnoException) => {
-        if (err.code === 'ENOENT') throw new HttpError(404, 'The probe ZIP is missing from this deployment.', 'probe_zip_missing');
-        throw err;
-      });
+      const zip = await probeArchive();
       return new Response(new Uint8Array(zip), {
         headers: {
           'Content-Type': 'application/zip',

@@ -49,7 +49,7 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
 | Vision | AWS Lambda + Amazon Nova Lite on Bedrock |
 | Chat | Amazon Nova Lite or Claude Haiku 4.5 on Bedrock, Sydney region (Converse API with tools `search_inventory` and `get_laptop`) |
 
-The configured admin download ZIP is kept out of Git at `server/assets/ParakhProbe.zip`.
+Git contains an encrypted copy of the configured admin download. Parakh unlocks it with the deployment's `PROBE_KEY` after admin sign-in. Use a private `ADMIN_PASSWORD` on Netlify to enable the download.
 The Lambda code and the WhatsApp bot are also kept outside this repository.
 
 ## Safety and trust
@@ -93,4 +93,4 @@ scripts/             Local dev server
 Netlify reads [`netlify.toml`](netlify.toml): build `npm run build`, publish `dist`, functions in `netlify/functions`.
 Set the environment variables from `.env.example` in **Site configuration → Environment variables**, then redeploy.
 
-To include the configured probe ZIP, deploy from the local checkout that contains it. Use `netlify deploy --build --prod` after linking the checkout to the existing site. Netlify bundles the ZIP with the API function for the admin download.
+To replace the probe ZIP, keep the configured archive out of Git and run `npx tsx scripts/seal-probe.ts path/to/ParakhProbe.zip`. Push the updated `server/assets/ParakhProbe.sealed.json` and use the matching `PROBE_KEY` in Netlify.

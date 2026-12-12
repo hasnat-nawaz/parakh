@@ -57,8 +57,8 @@ describe('full flow (mock mode)', () => {
       throw err;
     });
     if (zip === null) {
-      expect(res.status).toBe(404);
-      expect(await res.json()).toMatchObject({ code: 'probe_zip_missing' });
+      expect(res.status).toBe(503);
+      expect(await res.json()).toMatchObject({ code: 'probe_key_mismatch' });
       return;
     }
     expect(res.status).toBe(200);
