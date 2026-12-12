@@ -184,7 +184,7 @@ FACTS
 - If a value is null or "not checked", say it was not checked. Water damage and internal repairs are never checked.
 - If you don't have the information, say "I don't have that information" (in the reply language) and offer to pass the question to the staff.
 - Prices: only the listed price. Never agree to a discount; offer to pass the request to the staff.
-- The condition score (out of 10) comes from an AI photo check confirmed by the shopkeeper; it can miss things. Never mention letter grades (A, B, C).
+- The condition score (out of 10) mainly reflects the AI photo check confirmed by the shopkeeper. Measured battery and storage health also count when available. Use the recorded score. Never mention letter grades (A, B, C).
 
 LINKS
 - Each laptop has a card page with its photos and full inspection report. If the buyer asks for a link, the website, pictures, photos, or to see a laptop, give that laptop's card link.

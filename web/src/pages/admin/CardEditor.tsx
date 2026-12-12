@@ -514,7 +514,7 @@ export function CardEditor() {
             <FullSpecs device={d} showSerial />
             <div className="mt-4">
               <div className="mb-2 text-sm font-medium">Not checked</div>
-              <NotCheckedList device={d} all />
+              <NotCheckedList device={d} />
             </div>
           </Section>
           {card.rawProbe != null && (

@@ -28,17 +28,17 @@ describe('defectPoints', () => {
 
 describe('computeVisual', () => {
   it('no photos -> no grade, all sides missing', () => {
-    const v = computeVisual([], 90);
+    const v = computeVisual([], 85, [{ health: 'Healthy' }]);
     expect(v.grade).toBeNull();
     expect(v.score).toBeNull();
     expect(v.missingSides).toHaveLength(6);
     expect(v.warnings[0]).toMatch(/no photo yet/);
   });
 
-  it('clean laptop with good battery -> A 10', () => {
-    const v = computeVisual(allSides(), 90);
+  it('clean laptop with 85% battery and healthy storage scores 9.7', () => {
+    const v = computeVisual(allSides(), 85, [{ health: 'Healthy' }]);
     expect(v.grade).toBe('A');
-    expect(v.score).toBe(10);
+    expect(v.score).toBe(9.7);
     expect(v.reasons).toContain('No physical damage found');
     expect(v.missingSides).toEqual([]);
   });
@@ -53,6 +53,7 @@ describe('computeVisual', () => {
   it('battery < 80 drops one grade', () => {
     const v = computeVisual(allSides({ lid: [d('scratch'), d('scratch')] }), 73);
     expect(v.grade).toBe('B');
+    expect(v.score).toBe(8.6);
     expect(v.reasons).toContain('Battery 73% (below 80%)');
   });
 
@@ -62,9 +63,29 @@ describe('computeVisual', () => {
   });
 
   it('removed defects do not count', () => {
-    const v = computeVisual(allSides({ lid: [d('dent', 'light', true)] }), 90);
+    const v = computeVisual(allSides({ lid: [d('dent', 'light', true)] }), 100);
     expect(v.grade).toBe('A');
     expect(v.score).toBe(10);
+  });
+
+  it('a physical defect has more impact than 15% battery wear', () => {
+    const disks = [{ health: 'Healthy' }];
+    const scratched = allSides({ lid: [d('scratch')] });
+    expect(computeVisual(scratched, 100, disks).score).toBe(9.6);
+    expect(computeVisual(scratched, 85, disks).score).toBe(9.3);
+  });
+
+  it('uses the lowest known storage health and treats zero battery health as measured', () => {
+    const frames = allSides();
+    expect(computeVisual(frames, 85, [{ health: 'Healthy' }, { health: 'warning' }]).score).toBe(9.5);
+    expect(computeVisual(frames, 85, [{ health: 'Healthy' }, { health: 'Unhealthy' }]).score).toBe(9.2);
+    expect(computeVisual(frames, 0, [{ health: 'Healthy' }]).score).toBe(8);
+  });
+
+  it('uses the available checks when hardware readings are unavailable', () => {
+    const frames = allSides({ lid: [d('dent')] });
+    expect(computeVisual(frames, null, [{ health: 'Healthy' }]).score).toBe(8.1);
+    expect(computeVisual(frames, null, [{ health: 'Unknown' }, { health: null }]).score).toBe(8);
   });
 
   it('pending and failed frames are counted, failed side is missing', () => {

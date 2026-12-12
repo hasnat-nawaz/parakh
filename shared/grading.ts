@@ -1,4 +1,4 @@
-// Grading: plain code, no AI. Same result every time for the same photos.
+// Condition scoring uses fixed rules and measurements from the inspection.
 //
 // Points per defect (only defects that are NOT removed by the shopkeeper count):
 //   | Defect                                           | Body | Screen |
@@ -7,11 +7,9 @@
 //   | chip, dent, worn_keys                            |  4   |   4    |
 //   | crack, dead_pixels, screen_burn, missing_part,   | 10   |  10    |
 //   | broken_hinge                                     |      |        |
-// Grade: A = 0-3 points and no crack; B = 4-10 (or any body crack); C = >10 or any screen crack.
-// Battery health < 80% drops the grade one step and adds a reason.
-// Score out of 10 = max(0, 10 - points * 0.5), rounded to 0.5.
+// The API also returns the legacy letter grade. Battery health below 80% drops it one step.
 
-import { STEPS, STEP_INFO, type Defect, type DefectType, type Frame, type Grade, type Severity, type Step, type Visual } from './types';
+import { STEPS, STEP_INFO, type Defect, type DefectType, type DiskInfo, type Frame, type Grade, type Severity, type Step, type Visual } from './types';
 
 export function defectPoints(type: DefectType, severity: Severity, onScreen: boolean): number {
   switch (type) {
@@ -67,6 +65,26 @@ export function scoreFromPoints(points: number): number {
   return Math.max(0, Math.round((10 - points * 0.5) * 2) / 2);
 }
 
+const STORAGE_SCORES = new Map([['healthy', 10], ['warning', 5], ['unhealthy', 0]]);
+
+function conditionScore(physical: number, batteryPct: number | null | undefined, disks: readonly Pick<DiskInfo, 'health'>[]): number {
+  const factors = [{ score: physical, weight: 75 }];
+  if (typeof batteryPct === 'number' && Number.isFinite(batteryPct)) {
+    factors.push({ score: Math.max(0, Math.min(100, batteryPct)) / 10, weight: 20 });
+  }
+
+  const storageScores = disks.flatMap(({ health }) => {
+    const score = STORAGE_SCORES.get(health?.trim().toLowerCase() ?? '');
+    return score === undefined ? [] : [score];
+  });
+  if (storageScores.length) factors.push({ score: Math.min(...storageScores), weight: 5 });
+
+  // Redistribute the weight of unavailable measurements across the available ones.
+  const totalWeight = factors.reduce((sum, factor) => sum + factor.weight, 0);
+  const weightedScore = factors.reduce((sum, factor) => sum + factor.score * factor.weight, 0);
+  return Math.round(weightedScore * 10 / totalWeight) / 10;
+}
+
 /** Publish rule: every side needs an uploaded photo (not a failed one). Returns the sides still missing. */
 export function sidesWithoutPhoto(frames: Pick<Frame, 'step' | 's3Key' | 'status'>[]): Step[] {
   return STEPS.filter((s) => !frames.some((f) => f.step === s && f.s3Key && f.status !== 'failed'));
@@ -78,7 +96,11 @@ export function missingSideMessage(step: Step): string {
 
 const DROP: Record<Grade, Grade> = { A: 'B', B: 'C', C: 'C' };
 
-export function computeVisual(frames: Frame[], batteryHealthPct: number | null | undefined): Visual {
+export function computeVisual(
+  frames: Frame[],
+  batteryHealthPct: number | null | undefined,
+  disks: readonly Pick<DiskInfo, 'health'>[] = [],
+): Visual {
   const done = frames.filter((f) => f.status === 'done');
   const pendingCount = frames.filter((f) => f.status === 'pending').length;
   const failedCount = frames.filter((f) => f.status === 'failed').length;
@@ -131,7 +153,7 @@ export function computeVisual(frames: Frame[], batteryHealthPct: number | null |
   let score: number | null = null;
   if (done.length) {
     grade = screenCrack || points > 10 ? 'C' : points >= 4 || anyCrack ? 'B' : 'A';
-    score = scoreFromPoints(points);
+    score = conditionScore(scoreFromPoints(points), batteryHealthPct, disks);
     if (!defectCount) reasons.push('No physical damage found');
     if (typeof batteryHealthPct === 'number' && batteryHealthPct < 80) {
       grade = DROP[grade];

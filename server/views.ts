@@ -29,7 +29,7 @@ export function buildLinks(card: Card, base: string): Links {
 }
 
 export function visualOf(card: Card, frames: Frame[]): Visual {
-  return computeVisual(frames, card.device.battery?.healthPct ?? null);
+  return computeVisual(frames, card.device.battery?.healthPct, card.device.disks);
 }
 
 async function frameViews(frames: Frame[], publicOnly: boolean): Promise<FrameView[]> {

@@ -12,11 +12,13 @@ and good shops can't prove their laptops are good.
 
 ## What Parakh does
 
-1. **Probe**: the shop double-clicks a small script on the laptop. It reads specs, battery health and disk
-   health with built-in Windows tools (read-only, nothing installed) and sends them to this website, which creates a card.
+1. **Probe**: open **Download Probe** on the website, extract the ZIP and double-click `run.bat` on the Windows laptop.
+   The probe reads specs, battery health and disk health with built-in Windows tools and saves `parakh-report.json`.
+   Upload that file from the shop dashboard to create a card.
 2. **Photos + AI**: the shop takes 6 guided photos (lid, screen, keyboard, bottom, left, right). An AWS vision
-   model marks scratches, dents and cracks with boxes and a short note. A grade (A/B/C) and a score out of 10 come
-   from those boxes with fixed, transparent rules.
+   model marks scratches, dents and cracks with boxes and a short note. The condition score out of 10 combines
+   physical condition (75%), battery health (20%) and the lowest reported storage health (5%). When a device
+   reading is unavailable, its weight is distributed proportionally among the available factors.
 3. **Human approval**: the shopkeeper removes wrong boxes, adds missed ones, sets the price and presses **Approve & Publish**.
    Nothing is public before that.
 4. **Share**: every card gets a website QR and a WhatsApp QR (opens a chat with
@@ -47,12 +49,13 @@ The public site needs no login: buyers browse the catalogue and open cards. The 
 | Vision | AWS Lambda + Amazon Nova Lite on Bedrock |
 | Chat | Amazon Nova Lite or Claude Haiku 4.5 on Bedrock, Sydney region (Converse API with tools `search_inventory` and `get_laptop`) |
 
-The probe script, the Lambda code and the WhatsApp bot are kept outside this repository.
+The public probe ZIP in `web/public/downloads/` contains only the Windows launcher (`run.bat`) and probe script (`parakh-probe.ps1`).
+The configured probe kit for automatic uploads, the Lambda code and the WhatsApp bot are kept outside this repository.
 
 ## Safety and trust
 
 - The AI can be wrong. Every card says so, and the shopkeeper approves every card before it goes public.
-- Grades come from fixed rules in [`shared/grading.ts`](shared/grading.ts), not from the model's mood.
+- The condition score is calculated by fixed rules in [`shared/grading.ts`](shared/grading.ts).
 - The probe reads no files, user names or passwords; only the last 4 characters of the serial are kept.
 - The website never stores buyers' phone numbers (the bot sends only a hash). The bot never messages first, and chat memory expires after 24 hours.
 - No secrets in git. All keys live in Netlify environment variables (see [`.env.example`](.env.example)).

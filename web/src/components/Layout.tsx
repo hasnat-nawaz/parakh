@@ -37,12 +37,15 @@ export function SiteHeader() {
             <Link to="/" aria-label="Parakh home" className="shrink-0">
               <Logo />
             </Link>
-            <nav className="hidden items-center gap-1 text-[0.95rem] font-semibold md:flex">
+            <nav className={`hidden items-center gap-1 text-[0.95rem] font-semibold ${admin ? 'lg:flex' : 'md:flex'}`}>
               <NavLink to="/" end className={({ isActive }) => navClass({ isActive: isActive && !loc.hash })}>
                 Home
               </NavLink>
               <NavLink to="/shop" className={navClass}>
                 Shop
+              </NavLink>
+              <NavLink to="/download-probe" className={navClass}>
+                Download Probe
               </NavLink>
               <Link to={hashLink('#how')} className={navClass({ isActive: false })}>
                 How it works
@@ -84,12 +87,15 @@ export function SiteHeader() {
           </div>
         </div>
         {/* Phones: the same links in a row that scrolls sideways */}
-        <nav className={`no-scrollbar flex gap-1 overflow-x-auto border-t px-5 py-2 text-sm font-semibold md:hidden ${line}`}>
+        <nav className={`no-scrollbar flex gap-1 overflow-x-auto border-t px-5 py-2 text-sm font-semibold ${admin ? 'lg:hidden' : 'md:hidden'} ${line}`}>
           <NavLink to="/" end className={navClass}>
             Home
           </NavLink>
           <NavLink to="/shop" className={navClass}>
             Shop
+          </NavLink>
+          <NavLink to="/download-probe" className={navClass}>
+            Download Probe
           </NavLink>
           {admin &&
             ADMIN_LINKS.map(([to, label]) => (
@@ -121,7 +127,7 @@ export function SiteFooter() {
         </div>
       </div>
       <p className="mt-6 max-w-[40rem] text-sm text-faint">
-        AI-assisted visual check, confirmed by the shop. Not tested: water damage, internal repairs. All data on this site is synthetic (demo).
+        AI-assisted visual check, confirmed by the shop. All data on this site is synthetic (demo).
       </p>
     </footer>
   );

@@ -5,7 +5,7 @@ import { ArrowLeft, Check, Eye, Laptop, Link2, RotateCcw } from 'lucide-react';
 import { deviceTitle, ramText, storageText } from '../../../shared/format';
 import { DEFECT_LABEL, STEP_INFO, type Defect, type FrameView, type PublicCard } from '../../../shared/types';
 import { C, Pic, QR, ScoreBadge, VerifiedStamp, WaIcon, btnLime, btnOutline, icon, line, rs } from '../components/brand';
-import { FullSpecs, HealthBlock, NotCheckedList } from '../components/DeviceSpecs';
+import { FullSpecs, HealthBlock } from '../components/DeviceSpecs';
 import { PhotoBoxes } from '../components/PhotoBoxes';
 import { toast } from '../components/ui';
 import { api } from '../lib/api';
@@ -163,7 +163,7 @@ function CardView({ c }: { c: PublicCard }) {
             <div className="mt-2 text-sm text-muted">{[d.cpu, ramText(d), storageText(d)].filter(Boolean).join(' · ')}</div>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
               <span className="wn text-[2.25rem] tabular-nums text-fir">{rs(c.listing.pricePkr)}</span>
-              <ScoreBadge score={v.score} size="md" />
+              {v.score !== null && <ScoreBadge score={v.score} size="md" />}
             </div>
           </div>
 
@@ -190,62 +190,61 @@ function CardView({ c }: { c: PublicCard }) {
             </div>
           </div>
 
-          <Block title={defects.length === 0 ? 'Condition: no defects found' : `Condition: ${defects.length} ${defects.length === 1 ? 'defect' : 'defects'} found`}>
-            {defects.length === 0 ? (
-              <p className="flex items-center gap-2 py-1 text-sm text-muted">
-                <Check size={16} strokeWidth={2.25} className="text-fir" /> The AI photo check found no damage, and the shop checked it.
-              </p>
-            ) : (
-              <ul className="-mx-2">
-                {defects.map((x) => (
-                  <li key={`${x.frame.frameId}-${x.id}`}>
-                    <button
-                      type="button"
-                      onClick={() => show(x.frame)}
-                      className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-ink/[.04]"
-                    >
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
-                        <Eye size={15} strokeWidth={2} />
-                      </span>
-                      <span className="flex-1">
-                        <span className="font-semibold">{defectName(x)}</span>
-                        <span className="text-muted">
-                          {' '}
-                          · {STEP_INFO[x.frame.step].short}
-                          {x.where ? `, ${x.where}` : ''}
+          {v.score !== null && (
+            <Block title={defects.length === 0 ? 'Condition: no defects found' : `Condition: ${defects.length} ${defects.length === 1 ? 'defect' : 'defects'} found`}>
+              {defects.length === 0 ? (
+                <p className="flex items-center gap-2 py-1 text-sm text-muted">
+                  <Check size={16} strokeWidth={2.25} className="text-fir" /> The AI photo check found no damage, and the shop checked it.
+                </p>
+              ) : (
+                <ul className="-mx-2">
+                  {defects.map((x) => (
+                    <li key={`${x.frame.frameId}-${x.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => show(x.frame)}
+                        className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-ink/[.04]"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
+                          <Eye size={15} strokeWidth={2} />
                         </span>
-                      </span>
-                      {x.frame.imageUrl && <span className="text-xs font-semibold text-fir underline underline-offset-2">Show</span>}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {d.notes.map((n) => (
-              <p key={n} className="mt-2 rounded-xl bg-accent/10 p-3 text-sm">
-                {n}
-              </p>
-            ))}
-          </Block>
+                        <span className="flex-1">
+                          <span className="font-semibold">{defectName(x)}</span>
+                          <span className="text-muted">
+                            {' '}
+                            · {STEP_INFO[x.frame.step].short}
+                            {x.where ? `, ${x.where}` : ''}
+                          </span>
+                        </span>
+                        {x.frame.imageUrl && <span className="text-xs font-semibold text-fir underline underline-offset-2">Show</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {d.notes.map((n) => (
+                <p key={n} className="mt-2 rounded-xl bg-accent/10 p-3 text-sm">
+                  {n}
+                </p>
+              ))}
+            </Block>
+          )}
 
           <Block title="Seller">
             <Row k="Sold by" v={c.shopName} extra={c.demo ? 'Sample listing' : undefined} />
             <Row k="Warranty" v={c.listing.warrantyTerms || 'Ask the shop'} />
-            <Row k="Battery health" v={battery === null ? 'Not checked' : `${battery}%`} warn={battery !== null && battery < 80} />
+            {battery !== null && <Row k="Battery health" v={`${battery}%`} warn={battery < 80} />}
           </Block>
 
           <Block title="Full specs">
-            <FullSpecs device={d} />
+            <FullSpecs device={d} hideUnknown />
           </Block>
 
-          <Block title="Battery and storage">
-            <HealthBlock device={d} />
-          </Block>
-
-          <Block title="Not checked">
-            <NotCheckedList device={d} />
-            <p className="mt-3 text-xs text-faint">AI finds the defects and the shop checks them. AI can miss things: tell the shop if something looks wrong.</p>
-          </Block>
+          {(battery !== null || d.battery?.cycles != null || d.disks.length > 0) && (
+            <Block title="Battery and storage">
+              <HealthBlock device={d} hideUnknown />
+            </Block>
+          )}
         </section>
       </div>
 

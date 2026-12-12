@@ -1,9 +1,9 @@
-import { buyerRelevantNotChecked, notCheckedLabel } from '../../../shared/normalize';
+import { notCheckedLabel } from '../../../shared/normalize';
 import { ramText, screenText, storageText } from '../../../shared/format';
 import type { Device } from '../../../shared/types';
 import { BatteryBar } from './ui';
 
-const yesNo = (v: boolean | null) => (v === null ? 'Not checked' : v ? 'Yes' : 'No');
+const yesNo = (v: boolean | null) => (v == null ? null : v ? 'Yes' : 'No');
 
 export function KeySpecs({ device, compact = false }: { device: Omit<Device, 'serialLast4'>; compact?: boolean }) {
   const items = [
@@ -24,40 +24,51 @@ export function KeySpecs({ device, compact = false }: { device: Omit<Device, 'se
   );
 }
 
-export function HealthBlock({ device }: { device: Omit<Device, 'serialLast4'> }) {
+export function HealthBlock({ device, hideUnknown = false }: { device: Omit<Device, 'serialLast4'>; hideUnknown?: boolean }) {
   const b = device.battery;
+  const batteryPct = b?.healthPct ?? null;
+  const cycles = b?.cycles ?? null;
   return (
     <div className="space-y-4">
-      <div>
-        <div className="mb-1.5 flex items-center justify-between text-sm">
-          <span className="font-medium">Battery health</span>
-          <span className="text-xs text-muted">
-            Cycles: {b?.cycles ?? 'Not checked'}
-          </span>
-        </div>
-        <BatteryBar pct={b?.healthPct ?? null} />
-        {b?.note && <p className="mt-1 text-xs text-muted">{b.note}</p>}
-      </div>
-      <div className="space-y-1.5">
-        <div className="text-sm font-medium">Storage health</div>
-        {device.disks.length === 0 && <p className="text-sm text-muted">Not checked</p>}
-        {device.disks.map((d, i) => (
-          <div key={i} className="flex items-center justify-between rounded-xl bg-ink/[.03] px-3 py-2 text-sm">
-            <span>
-              {[d.sizeGb ? `${d.sizeGb} GB` : null, d.type, d.bus].filter(Boolean).join(' · ') || 'Disk'}
-            </span>
-            <span className={`font-semibold ${d.health === 'Healthy' ? 'text-fir' : d.health ? 'text-danger' : 'text-muted'}`}>
-              {d.health ?? 'Not checked'}
-              {d.wearPct !== null ? ` · ${d.wearPct}% wear` : ''}
-            </span>
+      {(!hideUnknown || batteryPct !== null || cycles !== null) && (
+        <div>
+          <div className="mb-1.5 flex items-center justify-between text-sm">
+            <span className="font-medium">{batteryPct === null && hideUnknown ? 'Battery' : 'Battery health'}</span>
+            {(!hideUnknown || cycles !== null) && (
+              <span className="text-xs text-muted">Cycles: {cycles ?? 'Not checked'}</span>
+            )}
           </div>
-        ))}
-      </div>
+          {(!hideUnknown || batteryPct !== null) && <BatteryBar pct={batteryPct} />}
+          {!hideUnknown && b?.note && <p className="mt-1 text-xs text-muted">{b.note}</p>}
+        </div>
+      )}
+      {(!hideUnknown || device.disks.length > 0) && (
+        <div className="space-y-1.5">
+          <div className="text-sm font-medium">{hideUnknown ? 'Storage' : 'Storage health'}</div>
+          {device.disks.length === 0 && <p className="text-sm text-muted">Not checked</p>}
+          {device.disks.map((d, i) => {
+            const health = hideUnknown && d.health?.toLowerCase() === 'unknown' ? null : d.health;
+            const status = [health ?? (hideUnknown ? null : 'Not checked'), d.wearPct == null ? null : `${d.wearPct}% wear`]
+              .filter(Boolean)
+              .join(' · ');
+            return (
+              <div key={i} className="flex items-center justify-between rounded-xl bg-ink/[.03] px-3 py-2 text-sm">
+                <span>{[d.sizeGb ? `${d.sizeGb} GB` : null, d.type, d.bus].filter(Boolean).join(' · ') || 'Disk'}</span>
+                {status && <span className={`font-semibold ${health === 'Healthy' ? 'text-fir' : health ? 'text-danger' : 'text-muted'}`}>{status}</span>}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
 
-export function FullSpecs({ device, showSerial = false }: { device: Device | Omit<Device, 'serialLast4'>; showSerial?: boolean }) {
+export function FullSpecs({ device, showSerial = false, hideUnknown = false }: {
+  device: Device | Omit<Device, 'serialLast4'>;
+  showSerial?: boolean;
+  hideUnknown?: boolean;
+}) {
   const rows: [string, string | number | null][] = [
     ['Make / model', [device.make, device.model].filter(Boolean).join(' ') || null],
     ['CPU', device.cpu],
@@ -76,7 +87,7 @@ export function FullSpecs({ device, showSerial = false }: { device: Device | Omi
   if (showSerial) rows.push(['User accounts on laptop', device.userAccountsLeft]);
   return (
     <dl className="divide-y divide-ink/8 text-sm">
-      {rows.map(([k, v]) => (
+      {rows.filter(([, value]) => !hideUnknown || value != null).map(([k, v]) => (
         <div key={k} className="flex justify-between gap-4 py-2">
           <dt className="text-muted">{k}</dt>
           <dd className="text-right font-medium">{v ?? 'Not checked'}</dd>
@@ -86,9 +97,8 @@ export function FullSpecs({ device, showSerial = false }: { device: Device | Omi
   );
 }
 
-export function NotCheckedList({ device, all = false }: { device: Omit<Device, 'serialLast4'>; all?: boolean }) {
-  const items = all ? [...new Set(device.notChecked.map(notCheckedLabel))] : buyerRelevantNotChecked(device.notChecked);
-  const list = [...items, ...(all ? [] : ['Water damage', 'Internal repairs'])];
+export function NotCheckedList({ device }: { device: Omit<Device, 'serialLast4'> }) {
+  const list = [...new Set(device.notChecked.map(notCheckedLabel))];
   if (!list.length) return null;
   return (
     <div className="flex flex-wrap gap-1.5">

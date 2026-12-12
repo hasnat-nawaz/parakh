@@ -78,6 +78,7 @@ describe('full flow (mock mode)', () => {
     expect(c.body.frames[0].status).toBe('done');
     expect(c.body.frames[0].defects.length).toBeGreaterThan(0);
     expect(c.body.visual.grade).not.toBeNull();
+    expect(c.body.visual.score).toBe(8.7); // Two light lid scratches, 73% battery and healthy storage.
   }, 10_000);
 
   it('remove + add defect boxes', async () => {
@@ -122,7 +123,7 @@ describe('full flow (mock mode)', () => {
     expect(pub.body.rawProbe).toBeUndefined();
     expect(pub.body.frames[0].defects.every((x: { removed: boolean }) => !x.removed)).toBe(true);
     const list = await call('GET', '/api/public/cards');
-    expect(list.body.cards.map((c: { id: string }) => c.id)).toContain(cardId);
+    expect(list.body.cards).toContainEqual(expect.objectContaining({ id: cardId, score: pub.body.visual.score }));
   });
 
   it('chat: bot key required, remembers active card, keeps last 10', async () => {

@@ -4,11 +4,12 @@
 # and the public docs are pushed to GitHub.
 # ---------------------------------------------------------------
 
-# Private folders: AWS code + setup guide, and the probe kit that
-# goes to laptops. They stay on your computer only.
+# Private folders: AWS code + setup guide, and the configured probe kit.
 /aws/
 /probe-kit/
 *.zip
+# The public download contains only the Windows launcher and probe script.
+!/web/public/downloads/ParakhProbe.zip
 
 # Secrets: never push these
 .env
