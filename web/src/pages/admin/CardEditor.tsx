@@ -279,7 +279,7 @@ export function CardEditor() {
           {/* Photos + AI check on one screen: sides on the left, the chosen photo on the right, the AI notes under it */}
           <Section
             title={`Photos & AI check · ${photoCount}/6`}
-            subtitle="One photo or a short clip per side. From a clip the app picks the clearest frame. The AI can be wrong: tap a wrong box to remove it, drag on the photo to add a missed one."
+            subtitle="Add 6 photos or clips, one per side."
             right={<ScoreChip score={v.score} />}
           >
             <div className="grid gap-4 md:grid-cols-[12.5rem_minmax(0,1fr)]">
