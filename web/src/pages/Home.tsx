@@ -1,7 +1,7 @@
 // Home: hero with the sealed card, why it matters, laptops in stock, how it works.
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Camera, Cpu, Laptop, QrCode, RotateCcw, ScanSearch, X } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Cpu, Laptop, MessageCircle, RotateCcw, ScanSearch, X } from 'lucide-react';
 import type { CardSummary } from '../../../shared/types';
 import { C, LogoMark, Select, VerifiedStamp, WaIcon, Words, btnLime, btnOutline, btnSoft, delay, icon, line, pill } from '../components/brand';
 import { FlippingCard, HeroNote, ListingTile, PRICE, TileSkeleton, inPrice, type Price } from '../components/Listing';
@@ -24,10 +24,10 @@ export function Home() {
       <section className="mx-auto grid max-w-[80rem] grid-cols-1 items-center gap-12 px-5 pb-16 pt-12 lg:grid-cols-[1fr_26.25rem] lg:gap-20 lg:px-10">
         <div className="hero-away">
           <h1 data-reveal="mask" className="wd text-[3.5rem] sm:text-[5rem] lg:text-[7rem]">
-            <Words text="Buy used. Know what you get." />
+            <Words text="One chat. One laptop. Done." />
           </h1>
           <p data-reveal style={delay(380)} className="mt-6 max-w-[34rem] text-lg text-muted lg:text-xl">
-            Every laptop is read by our probe and checked by camera. Every defect is shown. The shop seals it in a card you can scan.
+            Parakh evaluates the laptop, answers your questions, checks your payment and places your order, 24/7, without a salesperson.
           </p>
           <div data-reveal style={delay(480)} className="mt-8 flex flex-wrap gap-3">
             <Link to="/shop" className={btnLime}>
@@ -67,9 +67,9 @@ export function Home() {
         <div className={`grid grid-cols-1 gap-10 border-t pb-20 pt-10 md:grid-cols-3 ${line}`}>
           {(
             [
-              [<Camera {...icon} />, 'Checked by camera', 'Six photos of every side. AI boxes each defect and the shop confirms it.'],
-              [<Cpu {...icon} />, 'Read from the laptop', 'Battery Health, processor, RAM and disk come from the laptop itself, not typed in.'],
-              [<WaIcon className="h-[18px] w-[18px]" />, 'Ask on WhatsApp', 'One tap opens WhatsApp with the card number already written.'],
+              [<Cpu {...icon} />, 'Evaluated automatically', 'Battery, processor, storage and every scratch are checked by our probe and AI, then scored out of 10.'],
+              [<WaIcon className="h-[18px] w-[18px]" />, 'Sold on WhatsApp', "Buyers ask questions and get instant answers from the laptop's real report, any time of day."],
+              [<BadgeCheck {...icon} />, 'Paid and confirmed', 'Easypaisa payments are verified automatically, the laptop is marked sold and the order is placed.'],
             ] as [ReactNode, string, string][]
           ).map(([ic, t, s], i) => (
             <div key={t} data-reveal style={delay(i * 120)}>
@@ -86,7 +86,7 @@ export function Home() {
         <div className="mx-auto max-w-[80rem] px-5 py-20 text-center lg:px-10 lg:py-28">
           <h2 className="scroll-zoom wd text-[3rem] text-fir sm:text-[4rem] lg:text-[5.5rem]">Never buy blind again</h2>
           <p data-reveal className="mx-auto mt-5 max-w-[36rem] text-lg text-fir">
-            A seller's word is not proof. A sealed card is.
+            No haggling. No guessing. No waiting.
           </p>
           <div data-reveal="scale" className="mx-auto mt-10 flex max-w-[55rem] flex-col gap-3 rounded-[2rem] bg-white p-4 text-left sm:p-8">
             {(
@@ -160,21 +160,21 @@ export function Home() {
       {/* How it works */}
       <section id="how" className="mx-auto max-w-[80rem] scroll-mt-[4.5rem] px-5 pb-20 lg:px-10 lg:pb-28">
         <h2 data-reveal="mask" className="wd text-[3rem] lg:text-[4.5rem]">
-          <Words text="Scan. Score. Seal." step={140} />
+          <Words text="Evaluate. Chat. Buy." step={140} />
         </h2>
         <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3 lg:gap-6">
           {(
             [
-              [<Camera size={26} strokeWidth={1.75} />, 'Scan', 'The shop runs Parakh on the laptop and takes six photos of every side.', 'bg-sulu', 'text-fir'],
-              [<ScanSearch size={26} strokeWidth={1.75} />, 'Score', 'Physical condition counts most, with battery and storage health contributing to the score out of 10.', 'bg-fir', 'text-sulu'],
-              [<QrCode size={26} strokeWidth={1.75} />, 'Seal', 'The shop checks it and publishes the card with a QR. Scan it any time.', 'bg-ink/6', 'text-fir'],
+              [<ScanSearch size={26} strokeWidth={1.75} />, 'Evaluate', 'Our probe and six photos check the laptop and give it a score out of 10.', 'bg-sulu', 'text-fir'],
+              [<MessageCircle size={26} strokeWidth={1.75} />, 'Chat', "The WhatsApp assistant answers every question from the laptop's real report.", 'bg-fir', 'text-sulu'],
+              [<BadgeCheck size={26} strokeWidth={1.75} />, 'Buy', 'Pay by Easypaisa. Parakh confirms the payment and the order ships by TCS.', 'bg-ink/6', 'text-fir'],
             ] as [ReactNode, string, string, string, string][]
           ).map(([ic, t, s, bg, fg], i) => (
             <div key={t} data-reveal style={delay(i * 140)}>
               <div className={`parallax flex min-h-[20rem] flex-col rounded-[2rem] p-8 ${bg} ${fg}`}>
-                <span className={`grid h-14 w-14 place-items-center rounded-full ${t === 'Score' ? 'bg-sulu text-fir' : 'bg-white text-fir'}`}>{ic}</span>
+                <span className={`grid h-14 w-14 place-items-center rounded-full ${t === 'Chat' ? 'bg-sulu text-fir' : 'bg-white text-fir'}`}>{ic}</span>
                 <div className="wd mt-auto text-[3.5rem]">{t}</div>
-                <p className={`mt-3 text-[1.0625rem] ${t === 'Score' ? 'text-white/85' : 'text-fir'}`}>{s}</p>
+                <p className={`mt-3 text-[1.0625rem] ${t === 'Chat' ? 'text-white/85' : 'text-fir'}`}>{s}</p>
               </div>
             </div>
           ))}
@@ -190,10 +190,10 @@ export function Home() {
             </div>
           </div>
           <h2 data-reveal="mask" className="wd text-[3rem] text-sulu sm:text-[4.5rem] lg:text-[6.5rem]">
-            <Words text="Proof you can scan" step={90} />
+            <Words text="Your next laptop is one chat away." step={90} />
           </h2>
           <p data-reveal style={delay(300)} className="mx-auto mt-6 max-w-[32rem] text-lg text-white/85">
-            Every card shows the real photos, the real battery and the real price. Buyers stop guessing.
+            See its real condition, ask anything, and pay. Parakh handles the rest.
           </p>
           <div data-reveal style={delay(420)} className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/shop" className={btnLime}>
