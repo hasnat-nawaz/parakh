@@ -3,6 +3,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 process.env.PARAKH_MOCK = '1';
+process.env.ADMIN_USERNAME = 'admin';
+process.env.ADMIN_PASSWORD = 'test-shop-login';
 process.env.BOT_KEY = 'test-bot';
 process.env.PUBLIC_SITE_URL = 'https://parakh-demo.netlify.app';
 
@@ -12,7 +14,7 @@ const { deviceTitle } = await import('../shared/format');
 const rules = await import('./chatRules');
 
 const BASE = 'https://parakh-demo.netlify.app';
-const ADMIN = Buffer.from('admin:admin123').toString('base64');
+const ADMIN = Buffer.from(`admin:${process.env.ADMIN_PASSWORD}`).toString('base64');
 const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
   const res = await handle(
     new Request(`http://localhost${path}`, {

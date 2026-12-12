@@ -13,9 +13,8 @@ export function cfg() {
     chatModel: e.PARAKH_CHAT_MODEL || 'apac.amazon.nova-lite-v1:0',
     // Finds the laptop's edges so the photo background can be made white. Defaults to the chat model.
     outlineModel: e.PARAKH_OUTLINE_MODEL || e.PARAKH_CHAT_MODEL || 'apac.amazon.nova-lite-v1:0',
-    // Hard-coded admin login for the demo (can be overridden with env vars later).
     adminUser: e.ADMIN_USERNAME || 'admin',
-    adminPassword: e.ADMIN_PASSWORD || 'admin123',
+    adminPassword: e.ADMIN_PASSWORD || (e.PARAKH_MOCK === '1' ? 'local-demo' : ''),
     probeKey: e.PROBE_KEY || '',
     botKey: e.BOT_KEY || '',
     botNumber: (e.BOT_WHATSAPP_NUMBER || '').replace(/\D/g, ''),

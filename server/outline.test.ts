@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 
 process.env.PARAKH_MOCK = '1';
+process.env.ADMIN_USERNAME = 'admin';
+process.env.ADMIN_PASSWORD = 'test-shop-login';
 const { normalizeOutline } = await import('./outline');
 const { handle } = await import('./router');
 
@@ -29,7 +31,7 @@ describe('laptop outline', () => {
     const res = await handle(
       new Request('http://localhost/api/cards/PK-ABCDE/outline', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-admin-auth': Buffer.from('admin:admin123').toString('base64') },
+        headers: { 'content-type': 'application/json', 'x-admin-auth': Buffer.from(`admin:${process.env.ADMIN_PASSWORD}`).toString('base64') },
         body,
       }),
     );

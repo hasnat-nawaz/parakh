@@ -85,7 +85,6 @@ export function Login() {
           <button type="submit" disabled={!ok} className={`${btnLime} mt-8 w-full disabled:opacity-50 disabled:hover:bg-sulu`}>
             {busy ? 'Logging in' : 'Log in'}
           </button>
-          <p className="mt-6 text-center text-sm text-faint">Demo login: admin / admin123</p>
         </form>
       </main>
     </div>

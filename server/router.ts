@@ -8,7 +8,8 @@
 //    POST /api/probe                        probe JSON -> new draft card
 //  WhatsApp bot (header X-Bot-Key)
 //    POST /api/chat                         {from, text} -> {reply}
-//  Admin (header X-Admin-Auth = base64("admin:admin123"))
+//  Admin (header X-Admin-Auth = base64("username:password"))
+//    GET  /api/admin/download-probe         configured Windows probe ZIP
 //    POST /api/login
 //    GET  /api/cards                        all cards
 //    GET  /api/cards/:id                    full card + all photos
@@ -67,7 +68,7 @@ export function isAdmin(req: Request): boolean {
     return false;
   }
   const c = cfg();
-  return safeEqual(decoded, `${c.adminUser}:${c.adminPassword}`);
+  return !!c.adminPassword && safeEqual(decoded, `${c.adminUser}:${c.adminPassword}`);
 }
 
 function requireAdmin(req: Request) {

@@ -69,7 +69,7 @@ npm install
 npm run dev:mock      # everything offline: fake AWS, fake AI. Open http://localhost:5173
 ```
 
-Log in at `/admin/login` with `admin` / `admin123`, then go to **Setup → Add 10 demo laptops**.
+In mock mode, log in at `/admin/login` with `admin` / `local-demo`, then go to **Setup → Add 10 demo laptops**.
 Mock data lives in memory and resets when the server restarts.
 
 To use real AWS locally, copy `.env.example` to `.env`, fill it in, and run `npm run dev`.

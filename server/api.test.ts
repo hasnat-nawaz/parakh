@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import sample from '../shared/fixtures/sample-report.json';
 
 process.env.PARAKH_MOCK = '1';
+process.env.ADMIN_USERNAME = 'admin';
+process.env.ADMIN_PASSWORD = 'test-shop-login';
 process.env.PROBE_KEY = 'test-probe';
 process.env.BOT_KEY = 'test-bot';
 process.env.BOT_WHATSAPP_NUMBER = '+92 300 1234567';
@@ -14,7 +16,7 @@ const { handle } = await import('./router');
 const { toConverseHistory, fixLinks } = await import('./chat');
 const { searchInventory } = await import('./search');
 
-const ADMIN = Buffer.from('admin:admin123').toString('base64');
+const ADMIN = Buffer.from(`admin:${process.env.ADMIN_PASSWORD}`).toString('base64');
 const call = async (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) => {
   const res = await handle(
     new Request(`http://localhost${path}`, {
@@ -41,7 +43,7 @@ describe('full flow (mock mode)', () => {
   it('rejects bad keys and bad logins', async () => {
     expect((await call('POST', '/api/probe', sample, { 'x-probe-key': 'nope' })).status).toBe(401);
     expect((await call('POST', '/api/login', { username: 'admin', password: 'x' })).status).toBe(401);
-    expect((await call('POST', '/api/login', { username: 'admin', password: 'admin123' })).status).toBe(200);
+    expect((await call('POST', '/api/login', { username: 'admin', password: process.env.ADMIN_PASSWORD })).status).toBe(200);
     expect((await call('GET', '/api/cards')).status).toBe(401);
     expect((await call('POST', '/api/chat', { from: 'x@c.us', text: 'hi' })).status).toBe(401);
   });
