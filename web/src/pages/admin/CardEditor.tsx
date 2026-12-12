@@ -22,6 +22,9 @@ export function CardEditor() {
   const [error, setError] = useState<string | null>(null);
   const [slot, setSlot] = useState<Partial<Record<Step, string>>>({});
   const [sel, setSel] = useState<Step | null>(null);
+  // One hidden file picker for the side list: clicking a side with no real photo opens it.
+  const pickRef = useRef<HTMLInputElement>(null);
+  const pickStep = useRef<Step | null>(null);
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [form, setForm] = useState({ price: '', warranty: '', notes: '', listingText: '' });
@@ -314,7 +317,14 @@ export function CardEditor() {
                     <li key={step}>
                       <button
                         type="button"
-                        onClick={() => setSel(step)}
+                        onClick={() => {
+                          setSel(step);
+                          if (!f?.imageUrl && !busyText && pickRef.current) {
+                            pickStep.current = step;
+                            pickRef.current.value = '';
+                            pickRef.current.click();
+                          }
+                        }}
                         aria-pressed={on}
                         className={`flex w-full items-center gap-2.5 rounded-xl border p-1.5 text-left transition-colors ${on ? 'border-fir bg-fir/[.05]' : 'border-ink/10 hover:bg-ink/[.03]'}`}
                       >
@@ -346,6 +356,16 @@ export function CardEditor() {
                   );
                 })}
               </ul>
+              <input
+                ref={pickRef}
+                type="file"
+                accept="image/*,video/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file && pickStep.current) upload(pickStep.current, file);
+                }}
+              />
 
               {/* Chosen side */}
               <div className="min-w-0">
