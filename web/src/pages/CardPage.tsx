@@ -146,10 +146,10 @@ function CardView({ c }: { c: PublicCard }) {
             </div>
           )}
           {frame && (
-            <p className="mt-3 text-sm">
-              <span className="font-semibold">{STEP_INFO[frame.step].label}</span>
-              {frame.note && <span className="text-muted"> · AI: {frame.note}</span>}
-            </p>
+            <div className="mt-3 rounded-2xl border-l-4 border-fir bg-fir/[.05] px-4 py-3">
+              <div className="text-[0.7rem] font-bold uppercase tracking-[0.08em] text-fir">{STEP_INFO[frame.step].label}</div>
+              <p className="mt-0.5 text-[0.95rem] font-medium leading-snug text-ink">{frame.note ?? 'No notes for this photo.'}</p>
+            </div>
           )}
         </section>
 
