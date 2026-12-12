@@ -127,7 +127,7 @@ export function Setup() {
             {busy === 'ai' && <Spinner />} Test AI
           </button>
           <p className="mt-3 text-xs text-muted">
-            The photo AI (vision Lambda) is checked by uploading one photo on a card: it should turn from "AI check chal raha hai" to boxes within ~10 seconds.
+            The photo AI (vision Lambda) is checked by uploading one photo on a card: it should turn from "AI is checking" to boxes within ~10 seconds.
           </p>
         </Section>
       )}

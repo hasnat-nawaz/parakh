@@ -32,14 +32,14 @@ describe('computeVisual', () => {
     expect(v.grade).toBeNull();
     expect(v.score).toBeNull();
     expect(v.missingSides).toHaveLength(6);
-    expect(v.warnings[0]).toMatch(/nazar nahi aaya/);
+    expect(v.warnings[0]).toMatch(/no photo yet/);
   });
 
   it('clean laptop with good battery -> A 10', () => {
     const v = computeVisual(allSides(), 90);
     expect(v.grade).toBe('A');
     expect(v.score).toBe(10);
-    expect(v.reasons).toContain('Koi physical damage nazar nahi aaya');
+    expect(v.reasons).toContain('No physical damage found');
     expect(v.missingSides).toEqual([]);
   });
 
@@ -47,13 +47,13 @@ describe('computeVisual', () => {
     const v = computeVisual(allSides({ lid: [d('scratch'), d('scratch')] }), 90);
     expect(v.grade).toBe('A');
     expect(v.score).toBe(9);
-    expect(v.reasons[0]).toBe('Lid: 2 halki scratches');
+    expect(v.reasons[0]).toBe('Lid: 2 light scratches');
   });
 
   it('battery < 80 drops one grade', () => {
     const v = computeVisual(allSides({ lid: [d('scratch'), d('scratch')] }), 73);
     expect(v.grade).toBe('B');
-    expect(v.reasons).toContain('Battery 73% (80% se kam)');
+    expect(v.reasons).toContain('Battery 73% (below 80%)');
   });
 
   it('body crack -> at least B; screen crack -> C', () => {

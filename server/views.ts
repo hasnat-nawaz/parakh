@@ -147,7 +147,6 @@ export function factSheet(card: Card, frames: Frame[], base: string) {
     camera: d.hardware.camera,
     wifi: d.hardware.wifi,
     bluetooth: d.hardware.bluetooth,
-    conditionGrade: v.grade,
     conditionScoreOutOf10: v.score,
     conditionReasons: v.reasons,
     photoNotes,

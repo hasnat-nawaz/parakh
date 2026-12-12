@@ -1,10 +1,10 @@
 // Public inspection card: what a buyer sees after scanning the QR. No login.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, BatteryMedium, ChevronDown, Cpu, Eye, Images, Laptop, RotateCcw, Share2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Eye, Laptop, Link2, RotateCcw } from 'lucide-react';
 import { deviceTitle, ramText, storageText } from '../../../shared/format';
 import { DEFECT_LABEL, STEP_INFO, type Defect, type FrameView, type PublicCard } from '../../../shared/types';
-import { C, Action, Pic, QR, ScoreBadge, VerifiedStamp, WaIcon, btnLime, btnOutline, btnSoft, delay, icon, line, pill, rs } from '../components/brand';
+import { C, Pic, QR, ScoreBadge, VerifiedStamp, WaIcon, btnLime, btnOutline, icon, line, rs } from '../components/brand';
 import { FullSpecs, HealthBlock, NotCheckedList } from '../components/DeviceSpecs';
 import { PhotoBoxes } from '../components/PhotoBoxes';
 import { toast } from '../components/ui';
@@ -27,8 +27,8 @@ export function CardPage() {
   const notFound = load.state === 'error' && load.status === 404;
   if (load.state === 'loading')
     return (
-      <div className="mx-auto grid max-w-[73.75rem] grid-cols-1 gap-10 px-5 pb-16 pt-10 lg:grid-cols-[1fr_27.5rem] lg:gap-16 lg:px-10" aria-label="Loading">
-        <div className="aspect-square rounded-[2rem] bg-lightbox" />
+      <div className="mx-auto grid max-w-[80rem] grid-cols-1 gap-8 px-5 pb-16 pt-6 lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-12 lg:px-10" aria-label="Loading">
+        <div className="aspect-[4/3] rounded-3xl bg-lightbox lg:aspect-auto lg:h-[min(38rem,calc(100svh-16rem))]" />
         <div className="flex flex-col gap-4 pt-2">
           <div className="h-9 w-64 rounded-full bg-ink/[.05]" />
           <div className="h-16 w-full rounded-2xl bg-ink/[.05]" />
@@ -63,7 +63,6 @@ function CardView({ c }: { c: PublicCard }) {
   const title = deviceTitle(d);
   const photos = c.frames.filter((f) => f.imageUrl);
   const [shot, setShot] = useState(photos[0]?.frameId ?? '');
-  const [open, setOpen] = useState(false);
   const photoRef = useRef<HTMLElement>(null);
   const waRef = useRef<HTMLAnchorElement>(null);
   const [waInView, setWaInView] = useState(true);
@@ -102,17 +101,13 @@ function CardView({ c }: { c: PublicCard }) {
     );
 
   return (
-    <div className="mx-auto max-w-[73.75rem] px-5 pb-16 pt-6 lg:px-10">
-      <Link to="/shop" className={`${btnSoft} -ml-1`}>
-        <ArrowLeft size={16} strokeWidth={2} /> All laptops
-      </Link>
-
-      <div className="mt-6 grid grid-cols-1 items-start gap-10 lg:grid-cols-[1fr_27.5rem] lg:gap-16">
-        {/* Photos */}
-        <section ref={photoRef} data-reveal="scale" className="scroll-mt-24 lg:sticky lg:top-24">
+    <div className="mx-auto max-w-[80rem] px-5 pb-16 pt-5 lg:px-10">
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_27rem] lg:gap-12">
+        {/* Photos: the big one, the others right under it, and what the AI saw */}
+        <section ref={photoRef} className="scroll-mt-24 lg:sticky lg:top-24">
           <div className="relative">
-            <div className="stamp-hit pointer-events-none absolute -right-3 -top-8 z-10 rotate-[12deg] sm:-right-7">
-              <VerifiedStamp size={112} color={C.red} />
+            <div className="stamp-hit pointer-events-none absolute -right-2 -top-5 z-10 rotate-[12deg]">
+              <VerifiedStamp size={96} color={C.red} />
             </div>
             {frame ? (
               <PhotoBoxes
@@ -123,14 +118,14 @@ function CardView({ c }: { c: PublicCard }) {
                     {defectName(x)}
                   </span>
                 )}
-                className="aspect-square rounded-[2rem] bg-lightbox"
+                className="aspect-[4/3] rounded-3xl bg-lightbox lg:aspect-auto lg:h-[min(38rem,calc(100svh-16rem))]"
               />
             ) : (
-              <Pic src={null} alt={title} className="rounded-[2rem]" />
+              <Pic src={null} alt={title} className="!aspect-[4/3] rounded-3xl lg:!aspect-auto lg:h-[min(38rem,calc(100svh-16rem))]" />
             )}
           </div>
           {photos.length > 1 && (
-            <div className="mt-3 grid grid-cols-6 gap-2">
+            <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
               {photos.map((f) => {
                 const n = f.defects.filter((x) => !x.removed).length;
                 const on = frame?.frameId === f.frameId;
@@ -140,134 +135,117 @@ function CardView({ c }: { c: PublicCard }) {
                     key={f.frameId}
                     onClick={() => setShot(f.frameId)}
                     aria-label={STEP_INFO[f.step].short}
-                    className={`relative overflow-hidden rounded-2xl outline-2 outline-offset-2 transition-[outline-color] ${on ? 'outline outline-fir' : 'outline outline-transparent hover:outline-ink/15'}`}
+                    aria-pressed={on}
+                    className={`relative w-20 shrink-0 overflow-hidden rounded-xl outline-2 outline-offset-2 transition-[outline-color] ${on ? 'outline outline-fir' : 'outline outline-transparent hover:outline-ink/15'}`}
                   >
                     <PhotoBoxes frame={f} alt={STEP_INFO[f.step].short} boxes={false} className="aspect-square bg-lightbox" />
-                    {n > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-white" />}
+                    {n > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent ring-2 ring-white" />}
                   </button>
                 );
               })}
             </div>
           )}
           {frame && (
-            <p className="mt-3 text-center text-sm text-muted">
-              {STEP_INFO[frame.step].label}
-              {frame.note ? ` · ${frame.note}` : ''}
+            <p className="mt-3 text-sm">
+              <span className="font-semibold">{STEP_INFO[frame.step].label}</span>
+              {frame.note && <span className="text-muted"> · AI: {frame.note}</span>}
             </p>
           )}
         </section>
 
-        {/* Facts */}
-        <section className="flex flex-col gap-8">
-          <div data-reveal style={delay(100)}>
-            <span className={`${pill} h-9 bg-sulu px-4 text-sm text-fir`}>
-              <ShieldCheck size={16} strokeWidth={2} /> Checked and approved by the shop
-            </span>
-            <h1 className="wd mt-5 text-[3.25rem] lg:text-[4.25rem]">{title}</h1>
-            <div className="mt-3 text-muted">{[d.cpu, ramText(d), storageText(d)].filter(Boolean).join(' · ')}</div>
-            <div className="mt-2 text-[0.95rem]">
-              Sold by <span className="font-semibold">{c.shopName}</span>
-              {c.demo && <span className="ml-2 rounded-full bg-ink/6 px-2 py-0.5 text-xs font-semibold text-muted">Sample listing</span>}
-            </div>
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-5">
-              <ScoreBadge grade={v.grade} score={v.score} size="lg" />
-              <span className="wn text-[2.75rem] tabular-nums text-fir">{rs(c.listing.pricePkr)}</span>
-            </div>
-          </div>
-
-          {/* Card proof and contact, right after the price */}
-          <div data-reveal style={delay(220)} className="flex flex-col gap-3">
-            <div className="flex items-center gap-5 rounded-3xl bg-fir p-6 text-white">
-              <div className="shrink-0 rounded-2xl bg-white p-2">
-                <QR value={c.links.cardUrl} size={80} />
-              </div>
-              <div className="min-w-0">
-                <div className="font-mono text-xl font-bold text-sulu">{c.id}</div>
-                <div className="mt-1 text-sm text-white/80">Approved {when(c.publishedAt)}</div>
-                <div className="mt-1 text-sm text-white/60">Scan to open this card on any phone</div>
-              </div>
-            </div>
-            {wa && (
-              <a ref={waRef} href={wa} target="_blank" rel="noopener noreferrer" className={`${btnLime} w-full`}>
-                <WaIcon /> Continue on WhatsApp
-              </a>
-            )}
-          </div>
-
-          <div className="flex justify-center gap-8 lg:justify-start">
-            {photos.length > 0 && <Action icon={<Images {...icon} />} label="Photos" onClick={() => show(photos[0])} />}
-            <Action icon={<Share2 {...icon} />} label="Share" onClick={share} />
-            <Action icon={<ChevronDown {...icon} className={`transition-transform ${open ? 'rotate-180' : ''}`} />} label="Details" onClick={() => setOpen((o) => !o)} />
-          </div>
-
+        {/* Facts: short header, contact, then every detail straight away */}
+        <section className="flex flex-col gap-6">
           <div>
-            <h2 className="text-lg font-semibold">{defects.length === 0 ? 'No defects found' : `${defects.length} ${defects.length === 1 ? 'defect' : 'defects'} found`}</h2>
-            <ul className="mt-2">
-              {defects.map((x) => (
-                <li key={`${x.frame.frameId}-${x.id}`}>
-                  <button
-                    type="button"
-                    onClick={() => show(x.frame)}
-                    className="-mx-2 flex h-16 w-full items-center gap-3 rounded-2xl px-2 text-left transition-colors hover:bg-ink/[.04]"
-                  >
-                    <span className="grid h-10 w-10 place-items-center rounded-full bg-accent/12 text-accent">
-                      <Eye size={18} strokeWidth={2} />
-                    </span>
-                    <span className="flex-1">
-                      <span className="font-semibold">{defectName(x)}</span>
-                      <span className="block text-sm text-muted">
-                        {STEP_INFO[x.frame.step].short}
-                        {x.where ? ` · ${x.where}` : ''}
+            <Link to="/shop" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted transition-colors hover:text-ink">
+              <ArrowLeft size={15} strokeWidth={2} /> All laptops
+            </Link>
+            <h1 className="wd mt-3 text-[2.5rem] lg:text-[2.75rem]">{title}</h1>
+            <div className="mt-2 text-sm text-muted">{[d.cpu, ramText(d), storageText(d)].filter(Boolean).join(' · ')}</div>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <span className="wn text-[2.25rem] tabular-nums text-fir">{rs(c.listing.pricePkr)}</span>
+              <ScoreBadge score={v.score} size="md" />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-3xl bg-fir p-4">
+            <div className="shrink-0 rounded-xl bg-white p-1.5">
+              <QR value={c.links.cardUrl} size={72} />
+            </div>
+            <div className="min-w-0 flex-1">
+              {wa ? (
+                <a ref={waRef} href={wa} target="_blank" rel="noopener noreferrer" className={`${btnLime} w-full`}>
+                  <WaIcon /> Continue on WhatsApp
+                </a>
+              ) : (
+                <div className="text-sm font-semibold text-white">Ask the shop about this laptop</div>
+              )}
+              <div className="mt-2 flex items-center justify-between gap-2 text-xs text-white/70">
+                <span className="truncate">
+                  <span className="font-mono font-semibold text-sulu">{c.id}</span> · approved {when(c.publishedAt)}
+                </span>
+                <button type="button" onClick={share} className="inline-flex shrink-0 items-center gap-1 font-semibold text-white/90 hover:text-white">
+                  <Link2 size={13} strokeWidth={2} /> Copy link
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <Block title={defects.length === 0 ? 'Condition: no defects found' : `Condition: ${defects.length} ${defects.length === 1 ? 'defect' : 'defects'} found`}>
+            {defects.length === 0 ? (
+              <p className="flex items-center gap-2 py-1 text-sm text-muted">
+                <Check size={16} strokeWidth={2.25} className="text-fir" /> The AI photo check found no damage, and the shop checked it.
+              </p>
+            ) : (
+              <ul className="-mx-2">
+                {defects.map((x) => (
+                  <li key={`${x.frame.frameId}-${x.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => show(x.frame)}
+                      className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left text-sm transition-colors hover:bg-ink/[.04]"
+                    >
+                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent/12 text-accent">
+                        <Eye size={15} strokeWidth={2} />
                       </span>
-                    </span>
-                    {x.frame.imageUrl && <span className="text-sm font-semibold text-fir underline underline-offset-2">Show</span>}
-                  </button>
-                </li>
-              ))}
-              {(
-                [
-                  [<BatteryMedium {...icon} />, 'Battery Health', battery === null ? 'Not checked' : `${battery}%`],
-                  [<Cpu {...icon} />, 'Processor', d.cpu ?? 'Not checked'],
-                  [<ShieldCheck {...icon} />, 'Warranty', c.listing.warrantyTerms || 'Ask the shop'],
-                ] as [ReactNode, string, string][]
-              ).map(([ic, k, val]) => (
-                <li key={k} className="flex min-h-16 items-center gap-3 py-2">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink/6 text-fir">{ic}</span>
-                  <span className="flex-1 font-semibold">{k}</span>
-                  <span className={`text-right ${k === 'Battery Health' ? 'tabular-nums' : ''} ${k === 'Battery Health' && battery !== null && battery < 80 ? 'font-semibold text-accent' : ''}`}>
-                    {val}
-                  </span>
-                </li>
-              ))}
-            </ul>
+                      <span className="flex-1">
+                        <span className="font-semibold">{defectName(x)}</span>
+                        <span className="text-muted">
+                          {' '}
+                          · {STEP_INFO[x.frame.step].short}
+                          {x.where ? `, ${x.where}` : ''}
+                        </span>
+                      </span>
+                      {x.frame.imageUrl && <span className="text-xs font-semibold text-fir underline underline-offset-2">Show</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
             {d.notes.map((n) => (
-              <p key={n} className="mt-2 rounded-2xl bg-accent/10 p-4 text-sm">
+              <p key={n} className="mt-2 rounded-xl bg-accent/10 p-3 text-sm">
                 {n}
               </p>
             ))}
-            <p className="mt-3 text-sm text-faint">AI finds the defects and the shop checks them. AI can miss things: tell the shop if something looks wrong.</p>
-          </div>
+          </Block>
 
-          <div className={`rounded-3xl border ${line}`}>
-            <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex h-16 w-full items-center justify-between px-6 font-semibold">
-              Full details <ChevronDown size={20} strokeWidth={2} className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`} />
-            </button>
-            <div className="drawer" data-open={open}>
-              <div>
-                <div className="space-y-6 px-6 pb-6">
-                  <FullSpecs device={d} />
-                  <div>
-                    <div className="mb-3 text-sm font-semibold">Battery and storage</div>
-                    <HealthBlock device={d} />
-                  </div>
-                  <div>
-                    <div className="mb-2 text-sm font-semibold">Not checked</div>
-                    <NotCheckedList device={d} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <Block title="Seller">
+            <Row k="Sold by" v={c.shopName} extra={c.demo ? 'Sample listing' : undefined} />
+            <Row k="Warranty" v={c.listing.warrantyTerms || 'Ask the shop'} />
+            <Row k="Battery health" v={battery === null ? 'Not checked' : `${battery}%`} warn={battery !== null && battery < 80} />
+          </Block>
+
+          <Block title="Full specs">
+            <FullSpecs device={d} />
+          </Block>
+
+          <Block title="Battery and storage">
+            <HealthBlock device={d} />
+          </Block>
+
+          <Block title="Not checked">
+            <NotCheckedList device={d} />
+            <p className="mt-3 text-xs text-faint">AI finds the defects and the shop checks them. AI can miss things: tell the shop if something looks wrong.</p>
+          </Block>
         </section>
       </div>
 
@@ -279,6 +257,27 @@ function CardView({ c }: { c: PublicCard }) {
           </a>
         </div>
       )}
+    </div>
+  );
+}
+
+function Block({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className={`border-t pt-5 ${line}`}>
+      <h2 className="mb-2 text-[0.8rem] font-bold uppercase tracking-[0.08em] text-muted">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function Row({ k, v, extra, warn = false }: { k: string; v: string; extra?: string; warn?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-1.5 text-sm">
+      <span className="text-muted">{k}</span>
+      <span className={`text-right font-semibold ${warn ? 'text-accent' : ''}`}>
+        {v}
+        {extra && <span className="ml-2 rounded-full bg-ink/6 px-2 py-0.5 text-xs font-semibold text-muted">{extra}</span>}
+      </span>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { formatPkr } from '../../../../shared/format';
 import type { CardSummary } from '../../../../shared/types';
 import { QrBlock } from '../../components/QrBlock';
-import { ErrorBox, GradeBadge, PageLoader, StatusChip } from '../../components/ui';
+import { ErrorBox, ScoreChip, PageLoader, StatusChip } from '../../components/ui';
 import { api } from '../../lib/api';
 
 export function ShareKit() {
@@ -33,11 +33,11 @@ export function ShareKit() {
     <div>
       <h1 className="wd text-[2.75rem]">QR codes & links</h1>
       <p className="mt-1 text-sm text-muted">
-        Sirf admin ke liye. Har laptop ke 2 QR: <b>Card QR</b> (website) aur <b>WhatsApp QR</b> (chat, sawal pehle se likha hua). Instagram post bhi download karein.
+        Admin only. Each laptop has 2 QR codes: the <b>Card QR</b> opens the website, the <b>WhatsApp QR</b> opens a chat with the question already typed. You can also download an Instagram post.
       </p>
 
       <div className="mt-5 space-y-3">
-        {published.length === 0 && <div className="panel p-8 text-center text-sm text-muted">Abhi koi card published nahi. Pehle card publish karein.</div>}
+        {published.length === 0 && <div className="panel p-8 text-center text-sm text-muted">No published cards yet. Publish a card first.</div>}
         {published.map((c) => (
           <div key={c.id} className="panel overflow-hidden">
             <button className="flex w-full items-center gap-3 p-4 text-left hover:bg-ink/[.03]" onClick={() => setOpen(open === c.id ? null : c.id)}>
@@ -47,7 +47,7 @@ export function ShareKit() {
                   <span className="font-mono">{c.id}</span> · {formatPkr(c.pricePkr)}
                 </div>
               </div>
-              <GradeBadge grade={c.grade} score={c.score} size="sm" />
+              <ScoreChip score={c.score} size="sm" />
               <span className="text-faint">{open === c.id ? '▾' : '▸'}</span>
             </button>
             {open === c.id && (

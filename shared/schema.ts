@@ -63,7 +63,7 @@ export const patchCardSchema = z.object({
 });
 
 export const publishSchema = z.object({
-  pricePkr: z.number().int().min(1, 'Price daalna zaroori hai').max(100_000_000),
+  pricePkr: z.number().int().min(1, 'Please enter a price').max(100_000_000),
   warrantyTerms: z.string().max(300).default(''),
   notes: z.string().max(1000).default(''),
 });

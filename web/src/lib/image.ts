@@ -250,7 +250,7 @@ export async function preparePhoto(file: File, opts: PrepareOpts = {}): Promise<
     decoded = await decodeImage(file);
   } catch {
     throw new Error(
-      'Yeh photo format support nahi hota. JPG ya PNG use karein. (iPhone: Settings > Camera > Formats > Most Compatible)',
+      'This photo format is not supported. Use JPG or PNG. (iPhone: Settings > Camera > Formats > Most Compatible)',
     );
   }
   const work = drawScaled(decoded.src, decoded.w, decoded.h, fit(decoded.w, decoded.h, SOURCE_LONG));
@@ -284,7 +284,7 @@ function sharpness(ctx: CanvasRenderingContext2D, w: number, h: number): number 
 }
 
 export async function prepareClip(file: File, opts: PrepareOpts = {}): Promise<Prepared> {
-  if (file.size > 80 * 1024 * 1024) throw new Error('Clip bohat bara hai (80 MB se zyada). 5-10 second ka clip lein.');
+  if (file.size > 80 * 1024 * 1024) throw new Error('This clip is too big (over 80 MB). Record a 5 to 10 second clip.');
   const url = URL.createObjectURL(file);
   const video = document.createElement('video');
   video.muted = true;
@@ -294,8 +294,8 @@ export async function prepareClip(file: File, opts: PrepareOpts = {}): Promise<P
   try {
     await new Promise<void>((resolve, reject) => {
       video.onloadeddata = () => resolve();
-      video.onerror = () => reject(new Error('Yeh video chal nahi sakti. MP4 clip use karein ya photo lein.'));
-      setTimeout(() => reject(new Error('Video load hone mein bohat time lag raha hai.')), 15000);
+      video.onerror = () => reject(new Error('This video cannot be played. Use an MP4 clip or take a photo.'));
+      setTimeout(() => reject(new Error('The video is taking too long to load.')), 15000);
     });
     const duration = Math.min(isFinite(video.duration) ? video.duration : 0, 30);
     const small = document.createElement('canvas');

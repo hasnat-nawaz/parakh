@@ -30,18 +30,18 @@ export function defectPoints(type: DefectType, severity: Severity, onScreen: boo
 }
 
 const LABELS: Record<string, [string, string]> = {
-  'scratch:light': ['halki scratch', 'halki scratches'],
+  'scratch:light': ['light scratch', 'light scratches'],
   'scratch:medium': ['scratch', 'scratches'],
-  'scratch:heavy': ['gehri scratch', 'gehri scratches'],
-  deep_scratch: ['gehri scratch', 'gehri scratches'],
+  'scratch:heavy': ['deep scratch', 'deep scratches'],
+  deep_scratch: ['deep scratch', 'deep scratches'],
   crack: ['crack', 'cracks'],
   chip: ['chip', 'chips'],
   dent: ['dent', 'dents'],
   dead_pixels: ['dead pixels', 'dead pixels'],
   screen_burn: ['screen burn', 'screen burn'],
   missing_part: ['missing part', 'missing parts'],
-  worn_keys: ['ghisi hui key', 'ghisi hui keys'],
-  broken_hinge: ['toota hinge', 'toote hinges'],
+  worn_keys: ['worn key', 'worn keys'],
+  broken_hinge: ['broken hinge', 'broken hinges'],
 };
 
 function labelKey(d: Pick<Defect, 'type' | 'severity'>): string {
@@ -50,11 +50,11 @@ function labelKey(d: Pick<Defect, 'type' | 'severity'>): string {
   return d.type;
 }
 
-/** "2 halki scratches, 1 dent" for the defects that are not removed. */
+/** "2 light scratches, 1 dent" for the defects that are not removed. */
 export function describeDefects(defects: Pick<Defect, 'type' | 'severity' | 'removed'>[]): string {
   const counts = new Map<string, number>();
   for (const d of defects) if (!d.removed) counts.set(labelKey(d), (counts.get(labelKey(d)) ?? 0) + 1);
-  if (!counts.size) return 'Koi damage nazar nahi aaya';
+  if (!counts.size) return 'No damage found';
   return [...counts.entries()]
     .map(([k, n]) => {
       const [one, many] = LABELS[k] ?? [k, k];
@@ -73,7 +73,7 @@ export function sidesWithoutPhoto(frames: Pick<Frame, 'step' | 's3Key' | 'status
 }
 
 export function missingSideMessage(step: Step): string {
-  return `${STEP_INFO[step].short} nazar nahi aaya, ek photo add karein`;
+  return `${STEP_INFO[step].short}: no photo yet, please add one`;
 }
 
 const DROP: Record<Grade, Grade> = { A: 'B', B: 'C', C: 'C' };
@@ -122,20 +122,20 @@ export function computeVisual(frames: Frame[], batteryHealthPct: number | null |
   // AI said this photo shows a different side than the slot it was uploaded to.
   for (const f of done) {
     if (f.side && f.side !== 'unknown' && f.side !== f.step && !(f.side === 'hinges')) {
-      warnings.push(`${STEP_INFO[f.step].short} wali photo mein AI ko "${f.side}" nazar aaya. Photo check karein.`);
+      warnings.push(`The ${STEP_INFO[f.step].short} photo looks like the "${f.side}" side to the AI. Please check it.`);
     }
   }
-  if (failedCount) warnings.push(`${failedCount} photo(s) ka AI check fail hua. "Retry" dabayein ya photo dobara lein.`);
+  if (failedCount) warnings.push(`${failedCount} photo(s) failed the AI check. Press "Retry AI" or take the photo again.`);
 
   let grade: Grade | null = null;
   let score: number | null = null;
   if (done.length) {
     grade = screenCrack || points > 10 ? 'C' : points >= 4 || anyCrack ? 'B' : 'A';
     score = scoreFromPoints(points);
-    if (!defectCount) reasons.push('Koi physical damage nazar nahi aaya');
+    if (!defectCount) reasons.push('No physical damage found');
     if (typeof batteryHealthPct === 'number' && batteryHealthPct < 80) {
       grade = DROP[grade];
-      reasons.push(`Battery ${batteryHealthPct}% (80% se kam)`);
+      reasons.push(`Battery ${batteryHealthPct}% (below 80%)`);
     }
   }
 

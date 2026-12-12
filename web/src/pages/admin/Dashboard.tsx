@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { formatPkr } from '../../../../shared/format';
 import type { CardStatus, CardSummary } from '../../../../shared/types';
-import { ErrorBox, GradeBadge, PageLoader, Spinner, StatusChip, timeAgo, toast } from '../../components/ui';
+import { ErrorBox, ScoreChip, PageLoader, Spinner, StatusChip, timeAgo, toast } from '../../components/ui';
 import { api } from '../../lib/api';
 import { LaptopThumb } from '../Catalog';
 
@@ -32,7 +32,7 @@ export function Dashboard() {
       try {
         parsed = JSON.parse(text);
       } catch {
-        throw new Error('Yeh file JSON nahi hai. parakh-report.json select karein.');
+        throw new Error('This file is not JSON. Choose parakh-report.json.');
       }
       const r = await api<{ cardId: string; updated: boolean }>('/api/probe', { body: parsed, admin: true });
       toast(r.updated ? `Same laptop found: card ${r.cardId} updated` : `Card created: ${r.cardId}`);
@@ -58,7 +58,7 @@ export function Dashboard() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="wd text-[2.75rem]">Laptop cards</h1>
-          <p className="mt-1 text-sm text-muted">Laptop pe probe chalayein, card yahan aa jayega. Ya report file upload karein.</p>
+          <p className="mt-1 text-sm text-muted">Run the probe on a laptop and its card appears here. Or upload a report file.</p>
         </div>
         <div className="flex gap-2">
           <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={(e) => e.target.files?.[0] && uploadReport(e.target.files[0])} />
@@ -84,7 +84,7 @@ export function Dashboard() {
       {!cards && !error && <PageLoader />}
       {cards && cards.length === 0 && (
         <div className="panel p-10 text-center">
-          <p className="font-medium">Abhi koi card nahi hai.</p>
+          <p className="font-medium">No cards yet.</p>
           <p className="mt-1 text-sm text-muted">Run the probe on a laptop, upload a report file, or add demo laptops from Setup.</p>
           <Link to="/admin/setup" className="btn-secondary mt-4">
             Go to Setup
@@ -110,7 +110,7 @@ export function Dashboard() {
                 <div className="text-sm font-semibold">{c.pricePkr ? formatPkr(c.pricePkr) : '—'}</div>
                 <div className="text-xs text-muted">Battery {c.batteryPct ?? '–'}%</div>
               </div>
-              <GradeBadge grade={c.grade} score={c.score} size="sm" />
+              <ScoreChip score={c.score} size="sm" />
             </Link>
           ))}
         </div>

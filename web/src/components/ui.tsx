@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { CardStatus, Grade } from '../../../shared/types';
+import type { CardStatus } from '../../../shared/types';
 
 export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
   return <span className={`inline-block animate-spin rounded-full border-2 border-current border-t-transparent ${className}`} aria-label="Loading" />;
@@ -26,28 +26,15 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-const GRADE_STYLE: Record<Grade, string> = {
-  A: 'bg-accent text-white',
-  B: 'bg-accent text-white',
-  C: 'bg-accent text-white',
-};
-
-export function GradeBadge({ grade, score, size = 'md' }: { grade: Grade | null; score: number | null; size?: 'sm' | 'md' | 'lg' }) {
-  if (!grade) {
-    return <span className="inline-flex items-center rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-muted">Not graded</span>;
-  }
-  if (size === 'lg') {
-    return (
-      <div className={`wn inline-flex items-baseline gap-2 rounded-full px-5 py-2.5 ${GRADE_STYLE[grade]}`}>
-        <span className="text-3xl leading-none">{grade}</span>
-        <span className="text-base opacity-90">{score ?? '–'}/10</span>
-      </div>
-    );
+/** Condition score out of 10 (no letter grades). */
+export function ScoreChip({ score, size = 'md' }: { score: number | null; size?: 'sm' | 'md' }) {
+  if (score === null) {
+    return <span className="inline-flex items-center rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-muted">Not checked</span>;
   }
   return (
-    <span className={`inline-flex items-baseline gap-1 rounded-full px-2.5 py-0.5 font-semibold ${GRADE_STYLE[grade]} ${size === 'sm' ? 'text-xs' : 'text-sm'}`}>
-      {grade}
-      <span className="font-medium opacity-90">{score ?? '–'}/10</span>
+    <span className={`inline-flex items-baseline gap-0.5 rounded-full bg-accent px-2.5 py-0.5 font-semibold tabular-nums text-white ${size === 'sm' ? 'text-xs' : 'text-sm'}`}>
+      {Number.isInteger(score) ? score : score.toFixed(1)}
+      <span className="font-medium opacity-90">/10</span>
     </span>
   );
 }

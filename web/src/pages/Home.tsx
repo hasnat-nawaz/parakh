@@ -166,7 +166,7 @@ export function Home() {
           {(
             [
               [<Camera size={26} strokeWidth={1.75} />, 'Scan', 'The shop runs Parakh on the laptop and takes six photos of every side.', 'bg-sulu', 'text-fir'],
-              [<ScanSearch size={26} strokeWidth={1.75} />, 'Score', 'AI boxes each defect. Battery Health is read. You get a grade out of 10.', 'bg-fir', 'text-sulu'],
+              [<ScanSearch size={26} strokeWidth={1.75} />, 'Score', 'AI boxes each defect. Battery Health is read. You get a score out of 10.', 'bg-fir', 'text-sulu'],
               [<QrCode size={26} strokeWidth={1.75} />, 'Seal', 'The shop checks it and publishes the card with a QR. Scan it any time.', 'bg-ink/6', 'text-fir'],
             ] as [ReactNode, string, string, string, string][]
           ).map(([ic, t, s, bg, fg], i) => (

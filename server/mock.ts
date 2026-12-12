@@ -9,8 +9,7 @@ export async function mockConverse(args: ConverseArgs): Promise<ConverseResult> 
   let text: string;
   if (args.system.includes('OLX listing')) {
     text =
-      'Dell Latitude 7430 for sale (MOCK). Core i7 12th Gen, 32GB RAM, 512GB SSD, 13.9" touch. Battery 73%. Charge cycles: not checked.\n\n' +
-      'Dell Latitude 7430 bikau hai (MOCK). i7 12th Gen, 32GB RAM, 512GB SSD, touch screen. Battery 73%.';
+      'Dell Latitude 7430 for sale (MOCK). Core i7 12th Gen, 32GB RAM, 512GB SSD, 13.9" touch. Battery 73%. Charge cycles: not checked.';
   } else if (args.system.includes('running summary')) {
     text = 'Buyer asked about a laptop (mock summary).';
   } else {

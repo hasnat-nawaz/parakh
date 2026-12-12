@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { Check, ChevronDown, Laptop } from 'lucide-react';
 import QRCode from 'qrcode';
 import { formatPkr } from '../../../shared/format';
-import type { Grade } from '../../../shared/types';
 
 export const C = { fir: '#163300', sulu: '#9fe870', ink: '#0e0f0c', accent: '#e8590c', red: '#d61f2c', lightbox: '#f2f1ed' };
 export const line = 'border-ink/10';
@@ -71,16 +70,15 @@ export function VerifiedStamp({ size = 180, className = '', color = C.fir }: { s
   );
 }
 
-export const GRADE_WORD: Record<Grade, string> = { A: 'Excellent', B: 'Good', C: 'Fair' };
 const num = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
 
-/** Condition: orange score pill (out of 10), the grade, and a bar filled to the score. */
-export function ScoreBadge({ grade, score, size = 'md' }: { grade: Grade | null; score: number | null; size?: 'sm' | 'md' | 'lg' }) {
-  if (!grade || score === null) return <span className={`font-semibold text-muted ${size === 'sm' ? 'text-sm' : ''}`}>Not graded yet</span>;
+/** Condition: orange score pill (out of 10) and a bar filled to the score. No letter grades. */
+export function ScoreBadge({ score, size = 'md' }: { score: number | null; size?: 'sm' | 'md' | 'lg' }) {
+  if (score === null) return <span className={`font-semibold text-muted ${size === 'sm' ? 'text-sm' : ''}`}>Not checked yet</span>;
   const n =
     size === 'lg' ? 'text-[1.875rem] h-14 px-5' : size === 'md' ? 'text-[1.375rem] h-11 px-4' : 'text-[1.0625rem] h-8 px-3';
   return (
-    <span className="inline-flex items-center gap-3" aria-label={`Grade ${grade}, ${num(score)} out of 10`}>
+    <span className="inline-flex items-center gap-3" aria-label={`Condition ${num(score)} out of 10`}>
       <span className={`wn inline-flex items-center justify-center rounded-full bg-accent text-white tabular-nums ${n}`}>
         {/* League Spartan digits sit high in the line box: nudge them down so they look centred */}
         <span className="inline-flex translate-y-[0.1em] items-baseline gap-[0.12em] leading-none">
@@ -88,15 +86,14 @@ export function ScoreBadge({ grade, score, size = 'md' }: { grade: Grade | null;
           <span className="text-[max(0.6em,0.8rem)] text-white/80">/10</span>
         </span>
       </span>
-      <span className="flex flex-col gap-1.5">
-        <span className={`font-semibold leading-none ${size === 'lg' ? 'text-lg' : size === 'md' ? 'text-base' : 'text-sm'}`}>
-          Grade {grade}
-          {size === 'lg' && <span className="font-medium text-muted"> · {GRADE_WORD[grade]}</span>}
+      {size !== 'sm' && (
+        <span className="flex flex-col gap-1.5">
+          <span className={`font-semibold leading-none ${size === 'lg' ? 'text-base' : 'text-sm'}`}>Condition</span>
+          <span className={`h-1.5 overflow-hidden rounded-full bg-ink/10 ${size === 'lg' ? 'w-24' : 'w-16'}`}>
+            <span className="block h-full rounded-full bg-accent" style={{ width: `${(score / 10) * 100}%` }} />
+          </span>
         </span>
-        <span className={`h-1.5 overflow-hidden rounded-full bg-ink/10 ${size === 'lg' ? 'w-28' : 'w-16'}`}>
-          <span className="block h-full rounded-full bg-accent" style={{ width: `${(score / 10) * 100}%` }} />
-        </span>
-      </span>
+      )}
     </span>
   );
 }

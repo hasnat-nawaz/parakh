@@ -114,7 +114,7 @@ export function PhotoView({ frame, editable = false, onToggle, onAdd, className 
         {frame.status === 'pending' && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/60 text-xs font-medium text-muted">
             <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 shadow">
-              <span className="h-3 w-3 animate-spin rounded-full border-2 border-ink border-t-transparent" /> AI check chal raha hai…
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-ink border-t-transparent" /> AI is checking…
             </span>
           </div>
         )}

@@ -39,7 +39,7 @@ export function formatPkr(n: number | null | undefined): string {
 }
 
 export function whatsappText(cardId: string, title: string): string {
-  return `Salam! Kya yeh laptop available hai? ${title} (${cardId})`;
+  return `Hi! Is this laptop available? ${title} (${cardId})`;
 }
 
 export function whatsappUrl(botNumber: string | null | undefined, text: string): string | null {

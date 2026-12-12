@@ -64,24 +64,23 @@ export async function makePoster(card: CardSummary | PublicCard, photoUrl: strin
   }
 
   const title = 'title' in card ? card.title : [card.device.make, card.device.model].filter(Boolean).join(' ');
-  const grade = 'grade' in card ? card.grade : card.visual.grade;
   const score = 'score' in card ? card.score : card.visual.score;
   const price = 'pricePkr' in card ? card.pricePkr : card.listing.pricePkr;
   const battery = 'batteryPct' in card ? card.batteryPct : card.device.battery?.healthPct ?? null;
   const cpu = 'device' in card ? card.device.cpu : card.cpu;
   const ram = 'ramGb' in card ? card.ramGb : card.device.ramGb;
 
-  // Grade badge on the photo
-  if (grade) {
-    const colors: Record<string, string> = { A: '#059669', B: '#d97706', C: '#dc2626' };
+  // Condition score on the photo (out of 10, no letter grade)
+  if (score !== null) {
     roundRect(ctx, 48, 48, 230, 110, 28);
-    ctx.fillStyle = colors[grade] ?? '#18181b';
+    ctx.fillStyle = '#e8590c';
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = 'bold 64px system-ui, sans-serif';
-    ctx.fillText(grade, 78, 128);
+    ctx.fillText(String(score), 78, 128);
+    const w = ctx.measureText(String(score)).width;
     ctx.font = '600 34px system-ui, sans-serif';
-    ctx.fillText(`${score ?? '-'}/10`, 140, 122);
+    ctx.fillText('/10', 84 + w, 122);
   }
 
   ctx.fillStyle = '#0a0a0a';
@@ -98,10 +97,10 @@ export async function makePoster(card: CardSummary | PublicCard, photoUrl: strin
 
   ctx.fillStyle = '#16a34a';
   ctx.font = '600 38px system-ui, sans-serif';
-  ctx.fillText('Scan karein, WhatsApp pe poochein', 56, PH + 420);
+  ctx.fillText('Scan to ask on WhatsApp', 56, PH + 420);
   ctx.fillStyle = '#52525b';
   ctx.font = '30px system-ui, sans-serif';
-  ctx.fillText('Scan to ask on WhatsApp', 56, PH + 466);
+  ctx.fillText('The question is already typed for you', 56, PH + 466);
   ctx.fillText(`Card ${card.id} · verified by Parakh`, 56, PH + 520);
 
   const target = card.links.whatsappUrl ?? card.links.cardUrl;

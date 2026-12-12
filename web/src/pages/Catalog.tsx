@@ -1,7 +1,7 @@
 // Shop: every published laptop, for anyone. Read only, no login.
 import { useState } from 'react';
 import { RotateCcw, Search, X } from 'lucide-react';
-import type { CardSummary, Grade } from '../../../shared/types';
+import type { CardSummary } from '../../../shared/types';
 import { Pic, Select, Words, btnSoft, delay, pill } from '../components/brand';
 import { ListingTile, PRICE, TileSkeleton, inPrice, type Price } from '../components/Listing';
 import { api } from '../lib/api';
@@ -12,21 +12,20 @@ export function LaptopThumb({ url, className = '' }: { url: string | null; class
   return <Pic src={url} alt="" className={`!aspect-auto ${className}`} />;
 }
 
-type Sort = 'new' | 'low' | 'high' | 'grade';
+type Sort = 'new' | 'low' | 'high' | 'score';
 const SORT: [Sort, string][] = [
   ['new', 'Newest first'],
   ['low', 'Price: low to high'],
   ['high', 'Price: high to low'],
-  ['grade', 'Best condition'],
+  ['score', 'Best condition'],
 ];
-const GRADE_RANK: Record<Grade, number> = { A: 0, B: 1, C: 2 };
 
 function sortCards(list: CardSummary[], s: Sort) {
   const price = (c: CardSummary) => c.pricePkr ?? Number.MAX_SAFE_INTEGER;
   const out = [...list];
   if (s === 'low') out.sort((a, b) => price(a) - price(b));
   else if (s === 'high') out.sort((a, b) => (b.pricePkr ?? -1) - (a.pricePkr ?? -1));
-  else if (s === 'grade') out.sort((a, b) => (a.grade ? GRADE_RANK[a.grade] : 9) - (b.grade ? GRADE_RANK[b.grade] : 9) || (b.score ?? 0) - (a.score ?? 0));
+  else if (s === 'score') out.sort((a, b) => (b.score ?? -1) - (a.score ?? -1));
   else out.sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt));
   return out;
 }

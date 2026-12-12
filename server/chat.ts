@@ -72,7 +72,7 @@ const TOOLS: Tool[] = [
     toolSpec: {
       name: 'search_inventory',
       description:
-        'Find laptops currently in stock. Use it whenever the buyer says what type of laptop they want, or names a model, brand, budget or use (e.g. "Dell i7", "under 80k", "for programming"). Returns matching laptops with id, title, specs, grade, price and exact link. If nothing matches it returns "alternatives" instead. Write the query in English keywords, e.g. "dell latitude i7 16gb".',
+        'Find laptops currently in stock. Use it whenever the buyer says what type of laptop they want, or names a model, brand, budget or use (e.g. "Dell i7", "under 80k", "for programming"). Returns matching laptops with id, title, specs, condition score out of 10, price and exact link. If nothing matches it returns "alternatives" instead. Write the query in English keywords, e.g. "dell latitude i7 16gb".',
       inputSchema: {
         json: {
           type: 'object',
@@ -126,7 +126,7 @@ export function chatShopName(name: string): string {
 
 function oneLine(b: CardBundle, base: string): string {
   const f = factSheet(b.card, b.frames, base);
-  return `- ${f.id} | ${f.title} | ${f.cpu ?? '?'} | ${f.ram ?? '?'} RAM | ${f.storage ?? '?'} | grade ${f.conditionGrade ?? '?'} | ${f.pricePkr ? formatPkr(f.pricePkr) : 'price not set'} | link: ${f.cardLink}`;
+  return `- ${f.id} | ${f.title} | ${f.cpu ?? '?'} | ${f.ram ?? '?'} RAM | ${f.storage ?? '?'} | condition ${f.conditionScoreOutOf10 ?? '?'}/10 | ${f.pricePkr ? formatPkr(f.pricePkr) : 'price not set'} | link: ${f.cardLink}`;
 }
 
 export function buildSystemPrompt(opts: {
@@ -157,7 +157,7 @@ export function buildSystemPrompt(opts: {
   const needs = opts.needs ? `\n\nWHAT THE BUYER NEEDS (everything they said so far, use ALL of it together): ${opts.needs}` : '';
   const found = opts.found
     ? opts.found.results.length
-      ? `\n\nLAPTOPS IN STOCK THAT FIT THESE NEEDS (already searched for you, most expensive first):\n${opts.found.results.map((r) => `- ${r.id} | ${r.title} | ${r.cpu ?? '?'} | ${r.ram ?? '?'} RAM | ${r.storage ?? '?'} | grade ${r.grade ?? '?'} | ${r.pricePkr ? formatPkr(r.pricePkr) : 'price not set'} | link: ${r.link}`).join('\n')}`
+      ? `\n\nLAPTOPS IN STOCK THAT FIT THESE NEEDS (already searched for you, most expensive first):\n${opts.found.results.map((r) => `- ${r.id} | ${r.title} | ${r.cpu ?? '?'} | ${r.ram ?? '?'} RAM | ${r.storage ?? '?'} | condition ${r.score ?? '?'}/10 | ${r.pricePkr ? formatPkr(r.pricePkr) : 'price not set'} | link: ${r.link}`).join('\n')}`
       : `\n\nSEARCH FOR THESE NEEDS FOUND NOTHING EXACT. Closest in stock:\n${(opts.found.alternatives ?? []).map((r) => `- ${r.id} | ${r.title} | ${r.pricePkr ? formatPkr(r.pricePkr) : 'price not set'} | link: ${r.link}`).join('\n')}\n${opts.found.note ?? ''}`
     : '';
 
@@ -184,7 +184,7 @@ FACTS
 - If a value is null or "not checked", say it was not checked. Water damage and internal repairs are never checked.
 - If you don't have the information, say "I don't have that information" (in the reply language) and offer to pass the question to the staff.
 - Prices: only the listed price. Never agree to a discount; offer to pass the request to the staff.
-- The condition grade comes from an AI photo check confirmed by the shopkeeper; it can miss things.
+- The condition score (out of 10) comes from an AI photo check confirmed by the shopkeeper; it can miss things. Never mention letter grades (A, B, C).
 
 LINKS
 - Each laptop has a card page with its photos and full inspection report. If the buyer asks for a link, the website, pictures, photos, or to see a laptop, give that laptop's card link.

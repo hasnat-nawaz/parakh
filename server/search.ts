@@ -23,7 +23,8 @@ export interface SearchHit {
   storage: string | null;
   touch: boolean | null;
   batteryHealthPct: number | null;
-  grade: string | null;
+  /** Condition score out of 10 (no letter grades are shown to buyers). */
+  score: number | null;
   pricePkr: number | null;
   /** The real card page. The bot must use this exact link, never make one up. */
   link: string;
@@ -56,7 +57,7 @@ function haystack(b: CardBundle): string {
   return [
     deviceTitle(d), d.cpu, d.gpu, d.os, ramText(d), storageText(d), d.ramType,
     d.screen.touch ? 'touch touchscreen' : '', d.screen.sizeInches ? `${d.screen.sizeInches} inch` : '',
-    d.screen.resolution, v.grade ? `grade ${v.grade}` : '', d.disks.map((x) => x.type).join(' '),
+    d.screen.resolution, d.disks.map((x) => x.type).join(' '),
     d.cpu?.match(/\((\d+)\w* Gen\)/)?.[1] ? `${d.cpu.match(/\((\d+)\w* Gen\)/)![1]}th gen` : '',
   ]
     .filter(Boolean)
@@ -74,7 +75,7 @@ function toHit(b: CardBundle, base: string): SearchHit {
     storage: storageText(d),
     touch: d.screen.touch,
     batteryHealthPct: d.battery?.healthPct ?? null,
-    grade: visualOf(b.card, b.frames).grade,
+    score: visualOf(b.card, b.frames).score,
     pricePkr: b.card.listing.pricePkr,
     link: `${base}/c/${b.card.id}`,
   };

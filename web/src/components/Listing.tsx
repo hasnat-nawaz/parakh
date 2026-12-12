@@ -29,7 +29,7 @@ export function ParakhCard({ c }: { c: CardSummary }) {
         <div className="px-6 pb-6 pt-5">
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted">Condition</span>
-            <ScoreBadge grade={c.grade} score={c.score} size="md" />
+            <ScoreBadge score={c.score} size="md" />
           </div>
           <div className="mt-4 flex flex-col gap-2 text-[0.9375rem]">
             {(
@@ -101,7 +101,7 @@ export function FlippingCard({ cards }: { cards: CardSummary[] }) {
   );
 }
 
-/** Grid tile: photo with the VERIFIED stamp, grade, name, specs and price. */
+/** Grid tile: photo with the VERIFIED stamp, condition score, name, specs and price. */
 export function ListingTile({ c, style }: { c: CardSummary; style?: CSSProperties }) {
   return (
     <Link to={`/c/${c.id}`} data-reveal style={style} className="group block">
@@ -113,7 +113,7 @@ export function ListingTile({ c, style }: { c: CardSummary; style?: CSSPropertie
           </span>
         </span>
         <span className="block px-1 pb-1 pt-4">
-          <ScoreBadge grade={c.grade} score={c.score} size="sm" />
+          <ScoreBadge score={c.score} size="sm" />
           <span className="mt-3 block truncate text-[1.0625rem] font-semibold">{c.title}</span>
           <span className="mt-1 block truncate text-sm text-muted">{specLine(c) || c.cpu || 'Specs not checked'}</span>
           <span className="mt-1 block text-sm text-muted">{c.batteryPct === null ? 'Battery not checked' : `Battery Health ${c.batteryPct}%`}</span>

@@ -1,5 +1,5 @@
 // One photo with its defect boxes (read only). Boxes are 0-1000 of the photo itself, so the photo keeps its own
-// shape inside the square tile and the boxes sit exactly on top of it.
+// shape, fits whole inside its box (any box shape) and the boxes sit exactly on top of it.
 import { useState, type ReactNode } from 'react';
 import type { Defect, FrameView } from '../../../shared/types';
 
@@ -16,10 +16,9 @@ export function PhotoBoxes({ frame, alt, className = '', boxes = true, label }: 
   const [natural, setNatural] = useState<[number, number] | null>(null);
   const w = frame.width ?? natural?.[0] ?? 1;
   const h = frame.height ?? natural?.[1] ?? 1;
-  const wide = w >= h;
   return (
-    <div className={`relative grid place-items-center overflow-hidden ${className}`}>
-      <div className="relative" style={{ aspectRatio: `${w} / ${h}`, width: wide ? '100%' : 'auto', height: wide ? 'auto' : '100%' }}>
+    <div className={`relative grid place-items-center overflow-hidden ${className}`} style={{ containerType: 'size' }}>
+      <div className="relative" style={{ aspectRatio: `${w} / ${h}`, width: `min(100cqw, calc(100cqh * ${w / h}))` }}>
         {frame.imageUrl && (
           <img
             src={frame.imageUrl}

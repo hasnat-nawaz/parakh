@@ -1,4 +1,4 @@
-// One-tap OLX/Facebook listing text (Roman Urdu + English) from the card facts.
+// One-tap OLX/Facebook listing text (English) from the card facts.
 import { converse } from './ai';
 import type { CardBundle } from './db';
 import { factSheet } from './views';
@@ -7,9 +7,9 @@ export async function generateListing(b: CardBundle, base: string): Promise<stri
   const facts = factSheet(b.card, b.frames, base);
   const res = await converse({
     system:
-      'You write short OLX / Facebook Marketplace listings for a used-laptop shop in Pakistan. ' +
-      'Write the listing in Roman Urdu first, then the same listing in English. ' +
-      'Use ONLY facts in the JSON. Under 70 words each. Mention battery health and the condition grade. ' +
+      'You write short OLX listings (also posted on Facebook Marketplace) for a used-laptop shop in Pakistan. ' +
+      'Write the listing in English only. ' +
+      'Use ONLY facts in the JSON. Under 80 words. Mention battery health and the condition score out of 10 (never a letter grade). ' +
       'Say "Not checked" honestly for items listed as not checked. No emojis overload (max 2), no markdown headings. ' +
       'End with the card link on its own line.',
     messages: [{ role: 'user', content: [{ text: `Laptop facts JSON:\n${JSON.stringify(facts)}` }] }],
