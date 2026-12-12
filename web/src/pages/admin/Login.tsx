@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { Logo, btnLime, icon } from '../../components/brand';
-import { SyntheticBanner } from '../../components/Layout';
 import { api, getAuth, setAuth } from '../../lib/api';
 
 const field = 'mt-2 w-full h-14 px-4 rounded-[0.625rem] border border-ink/40 bg-white text-lg outline-none transition-colors focus:border-ink focus:ring-1 focus:ring-ink';
@@ -36,7 +35,6 @@ export function Login() {
   if (getAuth()) return <Navigate to={next} replace />;
   return (
     <div className="flex min-h-screen flex-col bg-white text-ink">
-      <SyntheticBanner />
       <header className="flex h-[4.5rem] items-center justify-between px-5 lg:px-10">
         <Link to="/" aria-label="Parakh home">
           <Logo />

@@ -4,14 +4,6 @@ import { clearAuth, getAuth } from '../lib/api';
 import { Logo, btnLime, btnSoft, line } from './brand';
 import { Toaster } from './ui';
 
-export function SyntheticBanner() {
-  return (
-    <div className="bg-fir px-4 py-1.5 text-center text-[0.6875rem] font-semibold uppercase tracking-[0.14em] text-sulu/90">
-      Synthetic data · demo only · not real listings
-    </div>
-  );
-}
-
 const ADMIN_LINKS: [string, string][] = [
   ['/admin', 'Cards'],
   ['/admin/sold', 'Sold'],
@@ -31,7 +23,6 @@ export function SiteHeader({ inAdmin = false }: { inAdmin?: boolean }) {
   const hashLink = (hash: string) => ({ pathname: '/', hash });
   return (
     <>
-      <SyntheticBanner />
       <header className="header-edge sticky top-0 z-30 bg-white">
         <div className="scroll-progress absolute inset-x-0 bottom-0 h-[3px] bg-sulu" aria-hidden="true" />
         <div className="mx-auto flex h-[4.5rem] max-w-[80rem] items-center justify-between gap-4 px-5 lg:px-10">
